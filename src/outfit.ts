@@ -19,6 +19,7 @@ import {
   $familiars,
   $item,
   $phylum,
+  $slot,
   CrownOfThrones,
   Delayed,
   SkeletonOfCrimboPast,
@@ -142,12 +143,12 @@ export function taskOutfit(
   ) {
     outfit.equip({ famequip: $item`bone-polishing rag` });
   } else {
-    const famEquip = mergeSpecs(
-      ifHave("famequip", equipmentFamiliars.get(familiar)),
-      ifHave("famequip", $item`tiny stillsuit`),
-      ifHave("famequip", $item`amulet coin`),
-    );
-    outfit.equip(famEquip);
+    const famEquipByPreference = [
+      equipmentFamiliars.get(familiar),
+      $item`tiny stillsuit`,
+      $item`amulet coin`,
+    ].filter((item) => item !== undefined);
+    outfit.equip(famEquipByPreference, $slot`familiar`);
   }
   const weapon = mergeSpecs(
     ifHave(
@@ -247,6 +248,10 @@ const equipmentFamiliars = new Map<Familiar, Item>([
   [$familiar`Reagnimated Gnome`, $item`gnomish housemaid's kgnee`],
   [$familiar`Shorter-Order Cook`, $item`blue plate`],
   [$familiar`Stocking Mimic`, $item`bag of many confections`],
+  [
+    $familiar`Skeleton of Crimbo Past`,
+    $item`small peppermint-flavored sugar walking crook`,
+  ],
 ]);
 
 function luckyGoldRing() {
