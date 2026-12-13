@@ -233,8 +233,7 @@ export function taskOutfit(
   if (
     (
       $familiars`Peace Turkey, Temporal Riftlet, Reagnimated Gnome` as (
-        | Familiar
-        | undefined
+        Familiar | undefined
       )[]
     ).includes(outfit.familiar)
   ) {
