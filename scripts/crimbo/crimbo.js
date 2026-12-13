@@ -26718,8 +26718,8 @@ function taskOutfit(_ref3) {
       famequip: $item`bone-polishing rag`
     });
   } else {
-    var famEquip = mergeSpecs(ifHave("famequip", equipmentFamiliars.get(familiar)), ifHave("famequip", $item`tiny stillsuit`), ifHave("famequip", $item`amulet coin`));
-    outfit.equip(famEquip);
+    var famEquipByPreference = [equipmentFamiliars.get(familiar), $item`tiny stillsuit`, $item`amulet coin`].filter(item => item !== undefined);
+    outfit.equip(famEquipByPreference, $slot`familiar`);
   }
   var weapon = mergeSpecs(ifHave("weapon", $item`undertakers' forceps`, isCrimboZone(location) && require$$0.myInebriety() <= require$$0.inebrietyLimit()), ifHave("weapon", $item`June cleaver`), ifHave("weapon", $item`Fourth of May Cosplay Saber`));
   outfit.equip(weapon);
@@ -26757,7 +26757,7 @@ function taskOutfit(_ref3) {
   }
   return outfit;
 }
-var equipmentFamiliars = new Map([[$familiar`Reagnimated Gnome`, $item`gnomish housemaid's kgnee`], [$familiar`Shorter-Order Cook`, $item`blue plate`], [$familiar`Stocking Mimic`, $item`bag of many confections`]]);
+var equipmentFamiliars = new Map([[$familiar`Reagnimated Gnome`, $item`gnomish housemaid's kgnee`], [$familiar`Shorter-Order Cook`, $item`blue plate`], [$familiar`Stocking Mimic`, $item`bag of many confections`], [$familiar`Skeleton of Crimbo Past`, $item`small peppermint-flavored sugar walking crook`]]);
 function luckyGoldRing() {
   // Volcoino has a low drop rate which isn't accounted for here
   // Overestimating until it drops is probably fine, don't @ me
