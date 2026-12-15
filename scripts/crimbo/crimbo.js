@@ -3155,7 +3155,7 @@ var todayOrAlways = x => get$2(`_${x}Today`) || get$2(`${x}Always`);
  * @param identifier which realm to check for
  * @returns if that realm is available
  */
-function realmAvailable$1(identifier) {
+function realmAvailable(identifier) {
   switch (identifier) {
     case "fantasy":
       return todayOrAlways("fr");
@@ -3197,7 +3197,7 @@ function realmCurrency(realm) {
  * @returns a list of currently available currencies
  */
 function lgrCurrencies() {
-  return realmTypes.filter(realm => realmAvailable$1(realm) && !(realm === "sleaze" && get$2("_luckyGoldRingBeachBuck") >= 25) && !(realm === "spooky" && get$2("_luckyGoldRingCoinspiracy") >= 25) && !(realm === "stench" && get$2("_luckyGoldRingFunFunds") >= 15) && !(realm === "cold" && get$2("_luckyGoldRingWalmart") >= 15) && !(realm === "hot" && get$2("_luckyGoldRingVolcoino") >= 2) && !(realm === "fantasy" && get$2("_luckyGoldRingRubee") >= 10) && !(realm === "cyber" && get$2("_luckyGoldRingBit") >= 10)).map(realmCurrency).filter(notNull);
+  return realmTypes.filter(realm => realmAvailable(realm) && !(realm === "sleaze" && get$2("_luckyGoldRingBeachBuck") >= 25) && !(realm === "spooky" && get$2("_luckyGoldRingCoinspiracy") >= 25) && !(realm === "stench" && get$2("_luckyGoldRingFunFunds") >= 15) && !(realm === "cold" && get$2("_luckyGoldRingWalmart") >= 15) && !(realm === "hot" && get$2("_luckyGoldRingVolcoino") >= 2) && !(realm === "fantasy" && get$2("_luckyGoldRingRubee") >= 10) && !(realm === "cyber" && get$2("_luckyGoldRingBit") >= 10)).map(realmCurrency).filter(notNull);
 }
 var ACCOUNT_COMBAT_FLAGS = ["aabosses", "wowbar", "bothcombatinterf", "compactmanuel", "eternalmrj", "disablelovebugs", "disablefacts", "disablemeteor", "boringdarts"];
 /**
@@ -13663,7 +13663,7 @@ function have$h() {
  * @returns Whether or Cyber Realm is available to adventure in
  */
 function available() {
-  return realmAvailable$1("cyber");
+  return realmAvailable("cyber");
 }
 var ZONE_3_ITEMS_ARRAY = [$item`dedigitizer schematic: virtual cybertattoo`,
 // Index 0 → Day 1
@@ -22225,7 +22225,7 @@ var dist$1 = /*#__PURE__*/Object.freeze({
   questProperties: questProperties,
   questStep: questStep,
   random: random,
-  realmAvailable: realmAvailable$1,
+  realmAvailable: realmAvailable,
   realmCurrency: realmCurrency,
   realmTypes: realmTypes,
   regularFamiliarTags: regularFamiliarTags,
@@ -25930,34 +25930,6 @@ var args = Args.create("crimbo25", "A script for farming skeleton stuff", {
     default: false
   })
 });
-function getCMCChoices() {
-  var options = require$$0.visitUrl("campground.php?action=workshed");
-  var i = 0;
-  var match;
-  var entries = [];
-  var regexp = /descitem\((\d+)\)/g;
-  while ((match = regexp.exec(options)) !== null) {
-    entries.push([`${require$$0.descToItem(match[1])}`, ++i]);
-  }
-  return Object.fromEntries(entries);
-}
-function tryGetCMCItem(item) {
-  var choice = getCMCChoices()[`${item}`];
-  if (choice) {
-    require$$0.runChoice(choice);
-  }
-}
-function countEnvironment(environment) {
-  return get$2("lastCombatEnvironments").split("").filter(e => e === environment).length;
-}
-function realmAvailable(identifier) {
-  if (identifier === "fantasy") {
-    return get$2(`_frToday`) || get$2(`frAlways`);
-  } else if (identifier === "pirate") {
-    return get$2(`_prToday`) || get$2(`prAlways`);
-  }
-  return get$2(`_${identifier}AirportToday`, false) || get$2(`${identifier}AirportAlways`, false);
-}
 function untangleDigitizes(turnCount, chunks) {
   var turnsPerChunk = turnCount / chunks;
   var monstersPerChunk = Math.sqrt((turnsPerChunk + 3) / 5 + 1 / 4) - 1 / 2;
@@ -26765,7 +26737,7 @@ function luckyGoldRing() {
   // This should be closeted
   require$$0.itemAmount($item`sand dollar`) > 0 ? garboValue($item`sand dollar`) : 0,
   // This should be closeted
-  require$$0.itemAmount($item`Freddy Kruegerand`) > 0 ? garboValue($item`Freddy Kruegerand`) : 0, realmAvailable("sleaze") ? garboValue($item`Beach Buck`) : 0, realmAvailable("spooky") ? garboValue($item`Coinspiracy`) : 0, realmAvailable("stench") ? garboValue($item`FunFunds™`) : 0, realmAvailable("hot") && !get$2("_luckyGoldRingVolcoino") ? garboValue($item`Volcoino`) : 0, realmAvailable("cold") ? garboValue($item`Wal-Mart gift certificate`) : 0, realmAvailable("fantasy") ? garboValue($item`Rubee™`) : 0].filter(value => value > 0)));
+  require$$0.itemAmount($item`Freddy Kruegerand`) > 0 ? garboValue($item`Freddy Kruegerand`) : 0].concat(_toConsumableArray(lgrCurrencies().map(item => item === $item`0` ? _callSpread(garboValue, void 0, _toConsumableArray($items`0, 1`)) : garboValue(item)))).filter(value => value > 0)));
 
   // Items drop every ~10 turns
   return sumNumbers(dropValues) / dropValues.length / 10;
@@ -27103,12 +27075,6 @@ var ISLAND_QUEST = {
 };
 
 var poisons = $effects`Hardly Poisoned at All, A Little Bit Poisoned, Somewhat Poisoned, Really Quite Poisoned, Majorly Poisoned`;
-function cmcTarget() {
-  return {
-    item: $item`Extrovermectin™`,
-    environment: "i"
-  };
-}
 var SETUP_QUEST = {
   name: "Setup",
   tasks: [{
@@ -27214,11 +27180,6 @@ var SETUP_QUEST = {
       sendTo($locations`Christmas Island, The Toxic Teacups, The Oasis, The Deep Dark Jungle, The Bubblin' Caldera, The Neverending Party, The Sleazy Back Alley`);
     },
     ready: () => available$2() && turnsForQuest() < require$$0.myAdventures() + 10,
-    sobriety: "either"
-  }, {
-    name: "Cold Medicine Cabinent",
-    completed: () => require$$0.getWorkshed() !== $item`cold medicine cabinet` || require$$0.totalTurnsPlayed() < get$2("_nextColdMedicineConsult") || get$2("_coldMedicineConsults") >= 5 || countEnvironment(cmcTarget().environment) <= 10,
-    do: () => tryGetCMCItem(cmcTarget().item),
     sobriety: "either"
   }, {
     name: "Deft Pirate Hook",
