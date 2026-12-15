@@ -18,6 +18,7 @@ import {
   $familiar,
   $familiars,
   $item,
+  $items,
   $phylum,
   $slot,
   CrownOfThrones,
@@ -26,13 +27,14 @@ import {
   get,
   getRemainingStomach,
   have,
+  lgrCurrencies,
   sum,
   sumNumbers,
   undelay,
 } from "libram";
 
 import { MenuOptions, freeFightFamiliar } from "./familiar";
-import { args, isCrimboZone, realmAvailable, sober } from "./lib";
+import { args, isCrimboZone, sober } from "./lib";
 import { garboValue } from "./value";
 import { wanderer } from "./wanderer";
 
@@ -265,14 +267,9 @@ function luckyGoldRing() {
       itemAmount($item`Freddy Kruegerand`) > 0
         ? garboValue($item`Freddy Kruegerand`)
         : 0,
-      realmAvailable("sleaze") ? garboValue($item`Beach Buck`) : 0,
-      realmAvailable("spooky") ? garboValue($item`Coinspiracy`) : 0,
-      realmAvailable("stench") ? garboValue($item`FunFunds™`) : 0,
-      realmAvailable("hot") && !get("_luckyGoldRingVolcoino")
-        ? garboValue($item`Volcoino`)
-        : 0,
-      realmAvailable("cold") ? garboValue($item`Wal-Mart gift certificate`) : 0,
-      realmAvailable("fantasy") ? garboValue($item`Rubee™`) : 0,
+      ...lgrCurrencies().map((item) =>
+        item === $item`0` ? garboValue(...$items`0, 1`) : garboValue(item),
+      ),
     ].filter((value) => value > 0),
   ];
 
