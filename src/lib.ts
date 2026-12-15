@@ -1,9 +1,7 @@
 import { Args } from "grimoire-kolmafia";
 import {
-  Item,
   Location,
   canEquip,
-  descToItem,
   inebrietyLimit,
   isDarkMode,
   myAdventures,
@@ -12,8 +10,6 @@ import {
   myPrimestat,
   myTurncount,
   print,
-  runChoice,
-  visitUrl,
 } from "kolmafia";
 import {
   $familiar,
@@ -83,33 +79,6 @@ export const args = Args.create(
     }),
   },
 );
-
-function getCMCChoices(): { [choice: string]: number } {
-  const options = visitUrl("campground.php?action=workshed");
-  let i = 0;
-  let match;
-  const entries: [string, number][] = [];
-
-  const regexp = /descitem\((\d+)\)/g;
-  while ((match = regexp.exec(options)) !== null) {
-    entries.push([`${descToItem(match[1])}`, ++i]);
-  }
-  return Object.fromEntries(entries);
-}
-
-export function tryGetCMCItem(item: Item): void {
-  const choice = getCMCChoices()[`${item}`];
-  if (choice) {
-    runChoice(choice);
-  }
-}
-
-export type CMCEnvironment = "u" | "i";
-export function countEnvironment(environment: CMCEnvironment): number {
-  return get("lastCombatEnvironments")
-    .split("")
-    .filter((e) => e === environment).length;
-}
 
 export type RealmType =
   "spooky" | "stench" | "hot" | "cold" | "sleaze" | "fantasy" | "pirate";

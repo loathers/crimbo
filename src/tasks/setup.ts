@@ -1,13 +1,11 @@
 import { CrimboTask } from "../engine";
-import { CMCEnvironment, args, countEnvironment, tryGetCMCItem } from "../lib";
+import { args } from "../lib";
 import { Quest } from "grimoire-kolmafia";
 import {
-  Item,
   abort,
   changeMcd,
   cliExecute,
   currentMcd,
-  getWorkshed,
   itemAmount,
   myAdventures,
   myHp,
@@ -18,7 +16,6 @@ import {
   myPrimestat,
   putCloset,
   restoreMp,
-  totalTurnsPlayed,
   use,
   useFamiliar,
   useSkill,
@@ -42,13 +39,6 @@ import {
 } from "libram";
 
 const poisons = $effects`Hardly Poisoned at All, A Little Bit Poisoned, Somewhat Poisoned, Really Quite Poisoned, Majorly Poisoned`;
-function cmcTarget(): { item: Item; environment: CMCEnvironment } {
-  return {
-    item: $item`Extrovermectin™`,
-    environment: "i",
-  };
-}
-
 export const SETUP_QUEST: Quest<CrimboTask> = {
   name: "Setup",
   tasks: [
@@ -188,16 +178,6 @@ export const SETUP_QUEST: Quest<CrimboTask> = {
       ready: () =>
         AutumnAton.available() &&
         AutumnAton.turnsForQuest() < myAdventures() + 10,
-      sobriety: "either",
-    },
-    {
-      name: "Cold Medicine Cabinent",
-      completed: () =>
-        getWorkshed() !== $item`cold medicine cabinet` ||
-        totalTurnsPlayed() < get("_nextColdMedicineConsult") ||
-        get("_coldMedicineConsults") >= 5 ||
-        countEnvironment(cmcTarget().environment) <= 10,
-      do: () => tryGetCMCItem(cmcTarget().item),
       sobriety: "either",
     },
     {
