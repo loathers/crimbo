@@ -85,6 +85,8 @@ export const args = Args.create(
         ["adventure", "Adventure in the zone given by poi."],
         ["factoids", "Collect factoids for monsters."],
         ["towers", "Fight in guard towers."],
+        ["piles", "Collect gem piles."],
+        ["meat", "Collect meat mounds."],
       ],
       default: "adventure",
     }),

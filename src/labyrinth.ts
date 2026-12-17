@@ -150,7 +150,7 @@ export function isElementalRoom(room: Room): boolean {
   return room.element !== "physical";
 }
 
-function roomDistance(room: Room): number {
+export function roomDistance(room: Room): number {
   return Math.hypot(room.x, room.y);
 }
 
@@ -194,7 +194,7 @@ export function roomMonsters(room: Room): Monster[] {
 }
 
 /**
- * @param kind The POI prototype's key, e.g. "guardtower".
+ * @param kind The POI prototype's key, e.g. "trial" for a pile of gems.
  * @returns The unlocked POIs of that kind this player can still use.
  */
 export function availablePois(kind: string): Room[] {
@@ -233,11 +233,17 @@ export function adventureIn(room: Room): void {
 
 /**
  * Opens a room's POI choice.
- * @returns The choice's options, empty when no choice opened.
+ * @returns The POI's page and its choice's options, empty when no choice opened.
  */
-export function visitPoi(room: Room): Record<number, string> {
-  visitUrl(`crimbo26.php?action=poi&pos=${room.x},${room.y}`, false);
-  return handlingChoice() ? availableChoiceOptions() : {};
+export function visitPoi(room: Room): {
+  page: string;
+  options: Record<number, string>;
+} {
+  const page = visitUrl(
+    `crimbo26.php?action=poi&pos=${room.x},${room.y}`,
+    false,
+  );
+  return { page, options: handlingChoice() ? availableChoiceOptions() : {} };
 }
 
 export function leavePoi(): void {

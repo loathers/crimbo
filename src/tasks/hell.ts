@@ -2,6 +2,7 @@ import { CrimboStrategy, CrimboTask } from "../engine";
 import {
   Room,
   adventureIn,
+  availablePois,
   availableTowers,
   farthestRoom,
   isElementalRoom,
@@ -9,6 +10,7 @@ import {
   leavePoi,
   openRooms,
   refreshLabyrinth,
+  roomDistance,
   roomMonsters,
   roomWithLetters,
   visitPoi,
@@ -18,15 +20,20 @@ import Macro from "../macro";
 import { taskOutfit } from "../outfit";
 import { OutfitSpec, Quest } from "grimoire-kolmafia";
 import {
+  Familiar,
   Item,
   Monster,
   Skill,
+  availableAmount,
+  familiarWeight,
   haveEquipped,
   lastMonster,
   mallPrice,
   monsterFactoidsAvailable,
   myAdventures,
+  numericModifier,
   runChoice,
+  weightAdjustment,
 } from "kolmafia";
 import {
   $effect,
@@ -36,6 +43,7 @@ import {
   CombatLoversLocket,
   get,
   have,
+  maxBy,
 } from "libram";
 
 const MAX_FACTOIDS = 3;
@@ -45,7 +53,11 @@ type HellActivity = {
   done: () => boolean;
   room: () => Room | null;
   adventure: () => void;
+  // merged into the farming outfit
   outfit?: () => OutfitSpec;
+  // worn instead of the farming outfit
+  ownOutfit?: () => OutfitSpec;
+  noncombat?: boolean;
   post?: () => void;
 };
 
@@ -154,7 +166,7 @@ const TOWERS: HellActivity = {
   adventure: () => {
     const tower = chooseTower();
     if (!tower) return;
-    const options = visitPoi(tower);
+    const { options } = visitPoi(tower);
     const fight = Object.entries(options).find(([, text]) =>
       /attack|fight/i.test(text),
     );
@@ -173,10 +185,176 @@ const TOWERS: HellActivity = {
   },
 };
 
+const PILE_GEMS = new Map<string, Item>([
+  ["hot", $item`Hell ruby`],
+  ["cold", $item`Hell sapphire`],
+  ["stench", $item`Hell emerald`],
+  ["spooky", $item`Hell hematite`],
+  ["sleaze", $item`Hell amethyst`],
+]);
+// The spreadsheet's piles need about 1 resistance per 15 squares from the start; a visit shows a pile's own requirement.
+const PILE_DISTANCE_PER_RESISTANCE = 15;
+const pileRequirements = new Map<number, number>();
+const unreachablePiles = new Set<number>();
+
+function resistanceModifier(element: string): string {
+  return `${element.charAt(0).toUpperCase()}${element.slice(1)} Resistance`;
+}
+
+function pileRequirement(pile: Room): number {
+  return (
+    pileRequirements.get(pile.index) ??
+    Math.ceil(roomDistance(pile) / PILE_DISTANCE_PER_RESISTANCE)
+  );
+}
+
+function gemPiles(element: string): Room[] {
+  return availablePois("trial").filter(
+    (room) => room.element === element && !unreachablePiles.has(room.index),
+  );
+}
+
+// The elemental gem you have fewest of, among those with a pile left in reach.
+function pileGem(): { element: string; gem: Item } | null {
+  const gems = [...PILE_GEMS]
+    .filter(([element]) => gemPiles(element).length > 0)
+    .map(([element, gem]) => ({ element, gem }));
+  return gems.length
+    ? maxBy(gems, ({ gem }) => availableAmount(gem), true)
+    : null;
+}
+
+const resistanceFamiliars = new Map<string, Familiar | null>();
+function resistanceFamiliar(modifier: string): Familiar | null {
+  if (!resistanceFamiliars.has(modifier)) {
+    const resistance = (familiar: Familiar) =>
+      numericModifier(
+        familiar,
+        modifier,
+        familiarWeight(familiar) + weightAdjustment(),
+        $item.none,
+      );
+    const best = maxBy(
+      Familiar.all().filter((familiar) => have(familiar)),
+      resistance,
+    );
+    resistanceFamiliars.set(modifier, resistance(best) > 0 ? best : null);
+  }
+  return resistanceFamiliars.get(modifier) ?? null;
+}
+
+// The resistance a pile's page asks for, if it names one.
+function requiredResistance(page: string): number | null {
+  const text = page.replace(/<[^>]*>/g, " ");
+  const match =
+    /(\d+)[^\d.]{0,40}resist/i.exec(text) ??
+    /resist[^\d.]{0,40}?(\d+)/i.exec(text);
+  return match ? Number(match[1]) : null;
+}
+
+let pileVisit: {
+  pile: Room;
+  gem: Item;
+  amount: number;
+  resistance: number;
+} | null = null;
+const PILES: HellActivity = {
+  done: () => !pileGem(),
+  room: () => null,
+  noncombat: true,
+  ownOutfit: () => {
+    const target = pileGem();
+    if (!target) return {};
+    const modifier = resistanceModifier(target.element);
+    const familiar = resistanceFamiliar(modifier);
+    return { modifier: [modifier], ...(familiar ? { familiar } : {}) };
+  },
+  adventure: () => {
+    const target = pileGem();
+    if (!target) return;
+    const { element, gem } = target;
+    const resistance = numericModifier(resistanceModifier(element));
+    const piles = gemPiles(element);
+    const pile = farthestRoom(
+      piles.filter((room) => pileRequirement(room) <= resistance),
+    );
+    if (!pile) {
+      printh(
+        `No ${element} gem pile is in reach of ${resistance} ${resistanceModifier(element)}`,
+      );
+      for (const room of piles) unreachablePiles.add(room.index);
+      return;
+    }
+
+    const { page, options } = visitPoi(pile);
+    const required = requiredResistance(page);
+    if (required !== null) {
+      pileRequirements.set(pile.index, required);
+      if (required > resistance) return;
+    }
+    const take = Object.entries(options).find(([, label]) =>
+      /pick them up/i.test(label),
+    );
+    if (!take) {
+      printh(
+        `No gem option at the pile in ${pile.name} (${pile.x}, ${pile.y}): ${JSON.stringify(options)}`,
+      );
+      unreachablePiles.add(pile.index);
+      return;
+    }
+    pileVisit = { pile, gem, amount: availableAmount(gem), resistance };
+    runChoice(Number(take[0]));
+  },
+  post: () => {
+    if (pileVisit && availableAmount(pileVisit.gem) <= pileVisit.amount) {
+      pileRequirements.set(pileVisit.pile.index, pileVisit.resistance + 1);
+    }
+    pileVisit = null;
+    leavePoi();
+    refreshLabyrinth();
+  },
+};
+
+const finishedMounds = new Set<number>();
+function chooseMound(): Room | null {
+  return farthestRoom(
+    availablePois("meat").filter(({ index }) => !finishedMounds.has(index)),
+  );
+}
+
+const MEAT: HellActivity = {
+  done: () => !chooseMound(),
+  room: () => null,
+  noncombat: true,
+  adventure: () => {
+    const mound = chooseMound();
+    if (!mound) return;
+    const { options } = visitPoi(mound);
+    // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
+    const take = Object.entries(options).find(([, label]) =>
+      /\(1(?: Adventure)?\)$/i.test(label),
+    );
+    if (take) {
+      runChoice(Number(take[0]));
+      return;
+    }
+    printh(
+      `No meat option at the mound in ${mound.name} (${mound.x}, ${mound.y}): ${JSON.stringify(options)}`,
+    );
+    finishedMounds.add(mound.index);
+  },
+  post: () => {
+    leavePoi();
+    refreshLabyrinth();
+  },
+};
+
 const ACTIVITIES: Record<string, HellActivity> = {
   adventure: ADVENTURE,
   factoids: FACTOIDS,
   towers: TOWERS,
+  piles: PILES,
+  meat: MEAT,
 };
 const activity = () => ACTIVITIES[args.mode] ?? ADVENTURE;
 const hellOutfit = () => activity().outfit?.() ?? {};
@@ -205,7 +383,8 @@ function freeKillTask(
       Macro.crimboKillWith(action, isElemental()),
     ),
     ...fragment,
-    completed: () => activity().done() || fragment.completed(),
+    completed: () =>
+      activity().noncombat || activity().done() || fragment.completed(),
   };
 }
 
@@ -417,6 +596,7 @@ export const HELL_QUEST: Quest<CrimboTask> = {
       post: () => activity().post?.(),
       combat: new CrimboStrategy(() => Macro.crimboCombat(isElemental())),
       outfit: () =>
+        activity().ownOutfit?.() ??
         taskOutfit(
           { isFree: false, wandererType: getLocation() },
           hellOutfit(),
