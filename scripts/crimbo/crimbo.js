@@ -25929,7 +25929,7 @@ var args = Args.create("crimbo26", "A script for farming skeleton stuff", {
   }),
   mode: Args.string({
     help: "What to do in the Endless Hell Labyrinth.",
-    options: [["adventure", "Adventure in the zone given by poi."], ["factoids", "Collect factoids for monsters."], ["towers", "Fight in guard towers."]],
+    options: [["adventure", "Adventure in the zone given by poi."], ["factoids", "Collect factoids for monsters."], ["towers", "Fight in guard towers."], ["piles", "Collect gem piles."], ["meat", "Collect meat mounds."]],
     default: "adventure"
   }),
   poi: Args.string({
@@ -27047,7 +27047,7 @@ function roomMonsters(room) {
 }
 
 /**
- * @param kind The POI prototype's key, e.g. "guardtower".
+ * @param kind The POI prototype's key, e.g. "trial" for a pile of gems.
  * @returns The unlocked POIs of that kind this player can still use.
  */
 function availablePois(kind) {
@@ -27078,11 +27078,14 @@ function adventureIn(room) {
 
 /**
  * Opens a room's POI choice.
- * @returns The choice's options, empty when no choice opened.
+ * @returns The POI's page and its choice's options, empty when no choice opened.
  */
 function visitPoi(room) {
-  require$$0.visitUrl(`crimbo26.php?action=poi&pos=${room.x},${room.y}`, false);
-  return require$$0.handlingChoice() ? require$$0.availableChoiceOptions() : {};
+  var page = require$$0.visitUrl(`crimbo26.php?action=poi&pos=${room.x},${room.y}`, false);
+  return {
+    page,
+    options: require$$0.handlingChoice() ? require$$0.availableChoiceOptions() : {}
+  };
 }
 function leavePoi() {
   require$$0.visitUrl("crimbo26.php?action=leave", false);
@@ -27199,7 +27202,8 @@ var TOWERS = {
   adventure: () => {
     var tower = chooseTower();
     if (!tower) return;
-    var options = visitPoi(tower);
+    var _visitPoi = visitPoi(tower),
+      options = _visitPoi.options;
     var fight = Object.entries(options).find(_ref1 => {
       var _ref10 = _slicedToArray(_ref1, 2),
         text = _ref10[1];
@@ -27217,10 +27221,172 @@ var TOWERS = {
     refreshLabyrinth();
   }
 };
+var PILE_GEMS = new Map([["hot", $item`Hell ruby`], ["cold", $item`Hell sapphire`], ["stench", $item`Hell emerald`], ["spooky", $item`Hell hematite`], ["sleaze", $item`Hell amethyst`]]);
+// The spreadsheet's piles need about 1 resistance per 15 squares from the start; a visit shows a pile's own requirement.
+var PILE_DISTANCE_PER_RESISTANCE = 15;
+var pileRequirements = new Map();
+var unreachablePiles = new Set();
+function resistanceModifier(element) {
+  return `${element.charAt(0).toUpperCase()}${element.slice(1)} Resistance`;
+}
+function pileRequirement(pile) {
+  return pileRequirements.get(pile.index) ?? Math.ceil(roomDistance(pile) / PILE_DISTANCE_PER_RESISTANCE);
+}
+function gemPiles(element) {
+  return availablePois("trial").filter(room => room.element === element && !unreachablePiles.has(room.index));
+}
+
+// The elemental gem you have fewest of, among those with a pile left in reach.
+function pileGem() {
+  var gems = _toConsumableArray(PILE_GEMS).filter(_ref11 => {
+    var _ref12 = _slicedToArray(_ref11, 1),
+      element = _ref12[0];
+    return gemPiles(element).length > 0;
+  }).map(_ref13 => {
+    var _ref14 = _slicedToArray(_ref13, 2),
+      element = _ref14[0],
+      gem = _ref14[1];
+    return {
+      element,
+      gem
+    };
+  });
+  return gems.length ? maxBy(gems, _ref15 => {
+    var gem = _ref15.gem;
+    return require$$0.availableAmount(gem);
+  }, true) : null;
+}
+var resistanceFamiliars = new Map();
+function resistanceFamiliar(modifier) {
+  if (!resistanceFamiliars.has(modifier)) {
+    var resistance = familiar => require$$0.numericModifier(familiar, modifier, require$$0.familiarWeight(familiar) + require$$0.weightAdjustment(), $item.none);
+    var best = maxBy(require$$0.Familiar.all().filter(familiar => have$1g(familiar)), resistance);
+    resistanceFamiliars.set(modifier, resistance(best) > 0 ? best : null);
+  }
+  return resistanceFamiliars.get(modifier) ?? null;
+}
+
+// The resistance a pile's page asks for, if it names one.
+function requiredResistance(page) {
+  var text = page.replace(/<[^>]*>/g, " ");
+  var match = /(\d+)[^\d.]{0,40}resist/i.exec(text) ?? /resist[^\d.]{0,40}?(\d+)/i.exec(text);
+  return match ? Number(match[1]) : null;
+}
+var pileVisit = null;
+var PILES = {
+  done: () => !pileGem(),
+  room: () => null,
+  noncombat: true,
+  ownOutfit: () => {
+    var target = pileGem();
+    if (!target) return {};
+    var modifier = resistanceModifier(target.element);
+    var familiar = resistanceFamiliar(modifier);
+    return _objectSpread2({
+      modifier: [modifier]
+    }, familiar ? {
+      familiar
+    } : {});
+  },
+  adventure: () => {
+    var target = pileGem();
+    if (!target) return;
+    var element = target.element,
+      gem = target.gem;
+    var resistance = require$$0.numericModifier(resistanceModifier(element));
+    var piles = gemPiles(element);
+    var pile = farthestRoom(piles.filter(room => pileRequirement(room) <= resistance));
+    if (!pile) {
+      printh(`No ${element} gem pile is in reach of ${resistance} ${resistanceModifier(element)}`);
+      var _iterator = _createForOfIteratorHelper(piles),
+        _step;
+      try {
+        for (_iterator.s(); !(_step = _iterator.n()).done;) {
+          var room = _step.value;
+          unreachablePiles.add(room.index);
+        }
+      } catch (err) {
+        _iterator.e(err);
+      } finally {
+        _iterator.f();
+      }
+      return;
+    }
+    var _visitPoi2 = visitPoi(pile),
+      page = _visitPoi2.page,
+      options = _visitPoi2.options;
+    var required = requiredResistance(page);
+    if (required !== null) {
+      pileRequirements.set(pile.index, required);
+      if (required > resistance) return;
+    }
+    var take = Object.entries(options).find(_ref16 => {
+      var _ref17 = _slicedToArray(_ref16, 2),
+        label = _ref17[1];
+      return /pick them up/i.test(label);
+    });
+    if (!take) {
+      printh(`No gem option at the pile in ${pile.name} (${pile.x}, ${pile.y}): ${JSON.stringify(options)}`);
+      unreachablePiles.add(pile.index);
+      return;
+    }
+    pileVisit = {
+      pile,
+      gem,
+      amount: require$$0.availableAmount(gem),
+      resistance
+    };
+    require$$0.runChoice(Number(take[0]));
+  },
+  post: () => {
+    if (pileVisit && require$$0.availableAmount(pileVisit.gem) <= pileVisit.amount) {
+      pileRequirements.set(pileVisit.pile.index, pileVisit.resistance + 1);
+    }
+    pileVisit = null;
+    leavePoi();
+    refreshLabyrinth();
+  }
+};
+var finishedMounds = new Set();
+function chooseMound() {
+  return farthestRoom(availablePois("meat").filter(_ref18 => {
+    var index = _ref18.index;
+    return !finishedMounds.has(index);
+  }));
+}
+var MEAT = {
+  done: () => !chooseMound(),
+  room: () => null,
+  noncombat: true,
+  adventure: () => {
+    var mound = chooseMound();
+    if (!mound) return;
+    var _visitPoi3 = visitPoi(mound),
+      options = _visitPoi3.options;
+    // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
+    var take = Object.entries(options).find(_ref19 => {
+      var _ref20 = _slicedToArray(_ref19, 2),
+        label = _ref20[1];
+      return /\(1(?: Adventure)?\)$/i.test(label);
+    });
+    if (take) {
+      require$$0.runChoice(Number(take[0]));
+      return;
+    }
+    printh(`No meat option at the mound in ${mound.name} (${mound.x}, ${mound.y}): ${JSON.stringify(options)}`);
+    finishedMounds.add(mound.index);
+  },
+  post: () => {
+    leavePoi();
+    refreshLabyrinth();
+  }
+};
 var ACTIVITIES = {
   adventure: ADVENTURE,
   factoids: FACTOIDS,
-  towers: TOWERS
+  towers: TOWERS,
+  piles: PILES,
+  meat: MEAT
 };
 var activity = () => ACTIVITIES[args.mode] ?? ADVENTURE;
 var hellOutfit = () => {
@@ -27247,7 +27413,7 @@ function freeKillTask(fragment, action) {
     }, source, hellOutfit()),
     combat: new CrimboStrategy(() => Macro.crimboKillWith(action, isElemental()))
   }, fragment), {}, {
-    completed: () => activity().done() || fragment.completed()
+    completed: () => activity().noncombat || activity().done() || fragment.completed()
   });
 }
 
@@ -27419,10 +27585,13 @@ var HELL_QUEST = {
       return (_activity$post2 = (_activity3 = activity()).post) === null || _activity$post2 === void 0 ? void 0 : _activity$post2.call(_activity3);
     },
     combat: new CrimboStrategy(() => Macro.crimboCombat(isElemental())),
-    outfit: () => taskOutfit({
-      isFree: false,
-      wandererType: getLocation()
-    }, hellOutfit()),
+    outfit: () => {
+      var _activity$ownOutfit, _activity4;
+      return ((_activity$ownOutfit = (_activity4 = activity()).ownOutfit) === null || _activity$ownOutfit === void 0 ? void 0 : _activity$ownOutfit.call(_activity4)) ?? taskOutfit({
+        isFree: false,
+        wandererType: getLocation()
+      }, hellOutfit());
+    },
     sobriety: "either"
   }]
 };
