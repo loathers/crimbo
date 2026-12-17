@@ -2440,7 +2440,7 @@ __metadata:
     garbo-lib: "npm:^1.0.3"
     grimoire-kolmafia: "npm:^0.3.36"
     jiti: "npm:^2.7.0"
-    kolmafia: "npm:^5.29520.0"
+    kolmafia: "npm:^5.29531.0"
     libram: "npm:^0.11.45"
     prettier: "npm:^3.10.2"
     rollup: "npm:^4.71.0"
@@ -3230,10 +3230,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"kolmafia@npm:^5.29520.0":
-  version: 5.29520.0
-  resolution: "kolmafia@npm:5.29520.0"
-  checksum: 10c0/0437748acc0ae097b84d0b1c0648b00f7e7e154402692b6d32d98740a4bc5d5455459911e8690deb005233f77adb0f3bcdf8e6e052bd32c6cd3616e9f5e4e545
+"kolmafia@npm:^5.29531.0":
+  version: 5.29531.0
+  resolution: "kolmafia@npm:5.29531.0"
+  checksum: 10c0/a4580a72de29adf14bc89516b5b3ec9b0db86bc0456d9134f254a2e00843791b18f452d7237738fd1e4d70af619a65756b9f681afa576f3c8d55e93887e79379
   languageName: node
   linkType: hard
 

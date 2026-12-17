@@ -8,7 +8,6 @@ import {
   myBuffedstat,
   myClass,
   myFamiliar,
-  visitUrl,
   weaponType,
 } from "kolmafia";
 import {
@@ -16,7 +15,6 @@ import {
   $familiar,
   $item,
   $items,
-  $location,
   $monster,
   $skill,
   $slot,
@@ -30,22 +28,13 @@ import {
 } from "libram";
 
 import { canOpenRedPresent, timeToMeatify } from "./familiar";
-import { getLocation, shouldRedigitize } from "./lib";
+import { monsterManuelAvailable, shouldRedigitize } from "./lib";
 
 const gooKillSkills = [
   { skill: $skill`Nantlers`, stat: $stat`muscle` },
   { skill: $skill`Nanoshock`, stat: $stat`mysticality` },
   { skill: $skill`Audioclasm`, stat: $stat`moxie` },
 ];
-
-let monsterManuelCached: boolean | undefined = undefined;
-function monsterManuelAvailable(): boolean {
-  if (monsterManuelCached !== undefined) return Boolean(monsterManuelCached);
-  monsterManuelCached = visitUrl("questlog.php?which=3").includes(
-    "Monster Manuel",
-  );
-  return Boolean(monsterManuelCached);
-}
 
 export default class Macro extends StrictMacro {
   tryHaveSkill(skill: Skill): this {
@@ -245,56 +234,34 @@ export default class Macro extends StrictMacro {
     else return this.skill(thing);
   }
 
-  islandKillWith(thing: Item | Skill): this {
-    return this.pickpocket()
-      .externalIf(
-        haveEquipped($item`tearaway pants`),
-        Macro.if_(
-          "!pastround 1 && monsterphylum plant",
-          Macro.skill($skill`Tear Away your Pants!`),
-        ),
-      )
-      .itemOrSkill(thing);
+  // Every round in an elemental labyrinth room costs HP whatever the monster does, so there the crimbo macros spend no round on setup.
+  crimboKillWith(thing: Item | Skill, elemental: boolean): this {
+    return this.externalIf(!elemental, Macro.pickpocket()).itemOrSkill(thing);
   }
 
-  static islandKillWith(thing: Item | Skill): Macro {
-    return new Macro().islandKillWith(thing);
+  static crimboKillWith(thing: Item | Skill, elemental: boolean): Macro {
+    return new Macro().crimboKillWith(thing, elemental);
   }
 
-  islandRunWith(thing: Item | Skill): this {
-    return this.pickpocket()
-      .externalIf(
-        haveEquipped($item`tearaway pants`),
-        Macro.if_(
-          "!pastround 1 && monsterphylum plant",
-          Macro.skill($skill`Tear Away your Pants!`),
-        ),
-      )
-      .itemOrSkill(thing);
+  crimboRunWith(thing: Item | Skill, elemental: boolean): this {
+    return this.externalIf(!elemental, Macro.pickpocket()).itemOrSkill(thing);
   }
 
-  static islandRunWith(thing: Item | Skill): Macro {
-    return new Macro().islandRunWith(thing);
+  static crimboRunWith(thing: Item | Skill, elemental: boolean): Macro {
+    return new Macro().crimboRunWith(thing, elemental);
   }
 
-  islandCombat(): Macro {
-    return this.pickpocket()
+  crimboCombat(elemental: boolean): Macro {
+    return this.externalIf(!elemental, Macro.pickpocket())
       .trySkill($skill`Darts: Aim for the Bullseye`)
       .externalIf(
-        haveEquipped($item`tearaway pants`),
-        Macro.if_(
-          "!pastround 1 && monsterphylum plant",
-          Macro.skill($skill`Tear Away your Pants!`),
-        ),
-      )
-      .externalIf(
-        getLocation() === $location`Smoldering Bone Spikes`,
-        Macro.standardCombat(),
+        elemental,
+        Macro.gooKill().hardKill().attack().repeat(),
         Macro.hardCombat(),
       );
   }
 
-  static islandCombat(): Macro {
-    return new Macro().islandCombat();
+  static crimboCombat(elemental: boolean): Macro {
+    return new Macro().crimboCombat(elemental);
   }
 }
