@@ -25905,10 +25905,16 @@ function printd(message) {
     require$$0.print(message, HIGHLIGHT);
   }
 }
+var monsterManuelCached = undefined;
+function monsterManuelAvailable() {
+  if (monsterManuelCached !== undefined) return Boolean(monsterManuelCached);
+  monsterManuelCached = require$$0.visitUrl("questlog.php?which=3").includes("Monster Manuel");
+  return Boolean(monsterManuelCached);
+}
 function sober() {
   return require$$0.myInebriety() <= require$$0.inebrietyLimit() + (require$$0.myFamiliar() === $familiar`Stooper` ? -1 : 0);
 }
-var args = Args.create("crimbo25", "A script for farming skeleton stuff", {
+var args = Args.create("crimbo26", "A script for farming skeleton stuff", {
   ascend: Args.flag({
     help: "Whether you plan to ascend right after this",
     default: false
@@ -25919,7 +25925,15 @@ var args = Args.create("crimbo25", "A script for farming skeleton stuff", {
   }),
   location: Args.location({
     help: "The location to adventure in.",
-    default: $location`A Smoldering Pelvis`
+    default: $location`Endless Hell Labyrinth`
+  }),
+  mode: Args.string({
+    help: "What to do in the Endless Hell Labyrinth.",
+    options: [["adventure", "Adventure in the zone given by poi."], ["factoids", "Collect factoids for monsters."], ["towers", "Fight in guard towers."]],
+    default: "adventure"
+  }),
+  poi: Args.string({
+    help: "The three letters POI."
   }),
   shrub: Args.boolean({
     help: "Whether to use the Crimbo Shrub when farming Crimbo zones.",
@@ -26395,12 +26409,6 @@ var gooKillSkills = [{
   skill: $skill`Audioclasm`,
   stat: $stat`moxie`
 }];
-var monsterManuelCached = undefined;
-function monsterManuelAvailable() {
-  if (monsterManuelCached !== undefined) return Boolean(monsterManuelCached);
-  monsterManuelCached = require$$0.visitUrl("questlog.php?which=3").includes("Monster Manuel");
-  return Boolean(monsterManuelCached);
-}
 var Macro = /*#__PURE__*/function (_StrictMacro) {
   function Macro() {
     _classCallCheck(this, Macro);
@@ -26509,20 +26517,22 @@ var Macro = /*#__PURE__*/function (_StrictMacro) {
     value: function itemOrSkill(thing) {
       if (thing instanceof require$$0.Item) return this.item(thing);else return this.skill(thing);
     }
+
+    // Every round in an elemental labyrinth room costs HP whatever the monster does, so there the crimbo macros spend no round on setup.
   }, {
-    key: "islandKillWith",
-    value: function islandKillWith(thing) {
-      return this.pickpocket().externalIf(require$$0.haveEquipped($item`tearaway pants`), Macro.if_("!pastround 1 && monsterphylum plant", Macro.skill($skill`Tear Away your Pants!`))).itemOrSkill(thing);
+    key: "crimboKillWith",
+    value: function crimboKillWith(thing, elemental) {
+      return this.externalIf(!elemental, Macro.pickpocket()).itemOrSkill(thing);
     }
   }, {
-    key: "islandRunWith",
-    value: function islandRunWith(thing) {
-      return this.pickpocket().externalIf(require$$0.haveEquipped($item`tearaway pants`), Macro.if_("!pastround 1 && monsterphylum plant", Macro.skill($skill`Tear Away your Pants!`))).itemOrSkill(thing);
+    key: "crimboRunWith",
+    value: function crimboRunWith(thing, elemental) {
+      return this.externalIf(!elemental, Macro.pickpocket()).itemOrSkill(thing);
     }
   }, {
-    key: "islandCombat",
-    value: function islandCombat() {
-      return this.pickpocket().trySkill($skill`Darts: Aim for the Bullseye`).externalIf(require$$0.haveEquipped($item`tearaway pants`), Macro.if_("!pastround 1 && monsterphylum plant", Macro.skill($skill`Tear Away your Pants!`))).externalIf(getLocation() === $location`Smoldering Bone Spikes`, Macro.standardCombat(), Macro.hardCombat());
+    key: "crimboCombat",
+    value: function crimboCombat(elemental) {
+      return this.externalIf(!elemental, Macro.pickpocket()).trySkill($skill`Darts: Aim for the Bullseye`).externalIf(elemental, Macro.gooKill().hardKill().attack().repeat(), Macro.hardCombat());
     }
   }], [{
     key: "tryHaveSkill",
@@ -26590,19 +26600,19 @@ var Macro = /*#__PURE__*/function (_StrictMacro) {
       return new Macro().pickpocket();
     }
   }, {
-    key: "islandKillWith",
-    value: function islandKillWith(thing) {
-      return new Macro().islandKillWith(thing);
+    key: "crimboKillWith",
+    value: function crimboKillWith(thing, elemental) {
+      return new Macro().crimboKillWith(thing, elemental);
     }
   }, {
-    key: "islandRunWith",
-    value: function islandRunWith(thing) {
-      return new Macro().islandRunWith(thing);
+    key: "crimboRunWith",
+    value: function crimboRunWith(thing, elemental) {
+      return new Macro().crimboRunWith(thing, elemental);
     }
   }, {
-    key: "islandCombat",
-    value: function islandCombat() {
-      return new Macro().islandCombat();
+    key: "crimboCombat",
+    value: function crimboCombat(elemental) {
+      return new Macro().crimboCombat(elemental);
     }
   }]);
 }(StrictMacro);
@@ -26648,7 +26658,7 @@ var adventuresFamiliars = allowEquipment => allowEquipment && have$1g($item`gnom
 var chooseFamiliar = function chooseFamiliar() {
   var _options$location, _options$location2;
   var options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
-  if (((_options$location = options.location) === null || _options$location === void 0 ? void 0 : _options$location.zone) === "Crimbo25" || ((_options$location2 = options.location) === null || _options$location2 === void 0 ? void 0 : _options$location2.zone) === "Override") {
+  if (((_options$location = options.location) === null || _options$location === void 0 ? void 0 : _options$location.zone) === "Crimbo26" || ((_options$location2 = options.location) === null || _options$location2 === void 0 ? void 0 : _options$location2.zone) === "Override") {
     if (args.shrub && get$2("shrubGifts") === "gifts") return $familiar`Crimbo Shrub`;
     if (have$c() && get$2("_knuckleboneDrops") < 100) return $familiar`Skeleton of Crimbo Past`;
     if (have$1g($familiar`Left-Hand Man`) && have$1g($item`bone-polishing rag`) && have$1g($item`Drunkula's wineglass`) && !sober()) return $familiar`Left-Hand Man`;
@@ -26888,18 +26898,357 @@ var GLOBAL_QUEST = {
   }]
 };
 
+var GRID_SIZE = 1333;
+var GRID_CENTRE = 666;
+var ROOM_CODE_COUNT = 26 * 26 * 26;
+var UPDATE_OVERLAP = 50;
+var ELEMENTS = ["", "physical", "hot", "cold", "stench", "spooky", "sleaze"];
+
+// [grid index, element | exits << 3, code, POI prototype, POI title, guard tower, POI image]
+
+// tower grid index -> [the tower outside it, open]
+
+var words = null;
+var towers = {};
+var protos = {};
+var spent = new Set();
+var towersUsed = new Set();
+var seq = 0;
+var rows = new Map();
+var rooms = null;
+var monstersByLetter = null;
+function pageVar(page, name) {
+  var match = page.match(new RegExp(`^var ${name} = (.+?);\\s*(?://|$)`, "m"));
+  return match ? JSON.parse(match[1]) : null;
+}
+function fetchUpdates(since) {
+  for (var more = true; more;) {
+    var updates = JSON.parse(require$$0.visitUrl(`crimbo26.php?action=updates&since=${since}`, false));
+    var _iterator = _createForOfIteratorHelper(updates.rooms),
+      _step;
+    try {
+      for (_iterator.s(); !(_step = _iterator.n()).done;) {
+        var row = _step.value;
+        rows.set(row[0], row);
+      }
+    } catch (err) {
+      _iterator.e(err);
+    } finally {
+      _iterator.f();
+    }
+    Object.assign(protos, updates.protos);
+    if (updates.towers) towers = updates.towers;
+    if (updates.spent) spent = new Set(updates.spent);
+    if (updates.towersused) towersUsed = new Set(updates.towersused);
+    more = updates.more && updates.seq > since;
+    since = updates.seq;
+    seq = Math.max(seq, updates.seq);
+  }
+  rooms = null;
+}
+function refreshLabyrinth() {
+  if (words) {
+    fetchUpdates(Math.max(0, seq - UPDATE_OVERLAP));
+    return;
+  }
+  var page = require$$0.visitUrl("crimbo26.php", false);
+  var live = pageVar(page, "LIVE");
+  words = pageVar(page, "WORDS");
+  if (!words || !live) throw new Error("Could not read the Hell Labyrinth map");
+  towers = live.towers ?? {};
+  Object.assign(protos, live.protos);
+  fetchUpdates(0);
+}
+
+// A room is locked while any guard tower on its chain, innermost first, is closed.
+function isLocked(gate) {
+  for (var hops = 0; gate && hops < 100; hops++) {
+    var tower = towers[gate];
+    if (!tower) return false;
+    if (!tower[1]) return true;
+    gate = tower[0];
+  }
+  return false;
+}
+function toRoom(row, zoneWords) {
+  var element = ELEMENTS[row[1] & 7];
+  var code = row[2];
+  if (!element || code >= ROOM_CODE_COUNT) return null;
+  var letters = [Math.floor(code / 676), Math.floor(code / 26) % 26, code % 26];
+  var lists = [zoneWords[`${element}_1`], zoneWords[`${element}_2`], zoneWords.all_3];
+  var parts = letters.map((letter, index) => {
+    var _lists$index;
+    return ((_lists$index = lists[index]) === null || _lists$index === void 0 ? void 0 : _lists$index[letter]) ?? "";
+  });
+  if (parts.some(part => !part)) return null;
+  return {
+    index: row[0],
+    x: row[0] % GRID_SIZE - GRID_CENTRE,
+    y: Math.floor(row[0] / GRID_SIZE) - GRID_CENTRE,
+    letters: letters.map(letter => String.fromCharCode(97 + letter)).join(""),
+    name: `The ${parts.map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ")}`,
+    element,
+    gate: row[5],
+    proto: row[3]
+  };
+}
+
+/**
+ * @returns The open rooms with a valid zone that no closed guard tower locks.
+ */
+function openRooms() {
+  if (!words) refreshLabyrinth();
+  var zoneWords = words ?? {};
+  rooms ?? (rooms = _toConsumableArray(rows.values()).map(row => toRoom(row, zoneWords)).filter(room => room !== null && !isLocked(room.gate)));
+  return rooms;
+}
+
+/**
+ * @returns Whether the room is in an elemental region, which costs HP every combat round.
+ */
+function isElementalRoom(room) {
+  return room.element !== "physical";
+}
+function roomDistance(room) {
+  return Math.hypot(room.x, room.y);
+}
+
+// Zones farther from the start are better, e.g. their monsters drop Hell gems more often.
+function farthestRoom(candidates) {
+  return candidates.length ? maxBy(candidates, roomDistance) : null;
+}
+
+/**
+ * @param letters The zone's three letters, e.g. "fxw" for The Fiendish X-Ray Windmill.
+ * @returns The open room with those letters farthest from the start.
+ */
+function roomWithLetters(letters) {
+  var room = farthestRoom(openRooms().filter(room => room.letters === letters));
+  if (!room) {
+    throw new Error(`No open, unlocked Hell Labyrinth zone with the letters ${letters}`);
+  }
+  return room;
+}
+
+/**
+ * @returns The 26 labyrinth monsters by their zone letter.
+ */
+function labyrinthMonsters() {
+  monstersByLetter ?? (monstersByLetter = new Map(require$$0.getMonsters($location`Endless Hell Labyrinth`).flatMap(monster => {
+    var _exec;
+    var letter = (_exec = /^hellmob([a-z])\.gif$/.exec(monster.image)) === null || _exec === void 0 ? void 0 : _exec[1];
+    return letter ? [[letter, monster]] : [];
+  })));
+  return monstersByLetter;
+}
+function roomMonsters(room) {
+  var monsters = labyrinthMonsters();
+  return _toConsumableArray(room.letters).flatMap(letter => monsters.get(letter) ?? []);
+}
+
+/**
+ * @param kind The POI prototype's key, e.g. "guardtower".
+ * @returns The unlocked POIs of that kind this player can still use.
+ */
+function availablePois(kind) {
+  return openRooms().filter(room => {
+    var _protos$room$proto;
+    return ((_protos$room$proto = protos[room.proto]) === null || _protos$room$proto === void 0 ? void 0 : _protos$room$proto.k) === kind && !spent.has(room.index);
+  });
+}
+
+/**
+ * @returns The guard towers this player can still fight: standing, unlocked and not fought out.
+ */
+function availableTowers() {
+  return availablePois("guardtower").filter(room => {
+    var _towers$room$index;
+    return ((_towers$room$index = towers[room.index]) === null || _towers$room$index === void 0 ? void 0 : _towers$room$index[1]) === 0 && !towersUsed.has(room.index);
+  });
+}
+function adventureIn(room) {
+  var turns = require$$0.myTurncount();
+  var page = require$$0.visitUrl(`crimbo26.php?action=adventure&pos=${room.x},${room.y}`, false);
+  if (require$$0.handlingChoice()) require$$0.runChoice(-1);
+  // a fight the autoattack already won leaves no round and, when free, no turn
+  else if (require$$0.currentRound() === 0 && !page.includes("MONSTERID") && require$$0.myTurncount() === turns) {
+    throw new Error(`Could not adventure in ${room.name} at ${room.x}, ${room.y}`);
+  }
+}
+
+/**
+ * Opens a room's POI choice.
+ * @returns The choice's options, empty when no choice opened.
+ */
+function visitPoi(room) {
+  require$$0.visitUrl(`crimbo26.php?action=poi&pos=${room.x},${room.y}`, false);
+  return require$$0.handlingChoice() ? require$$0.availableChoiceOptions() : {};
+}
+function leavePoi() {
+  require$$0.visitUrl("crimbo26.php?action=leave", false);
+}
+
+var MAX_FACTOIDS = 3;
+var LOCKET = $item`combat lover's locket`;
+var hellRoom = null;
+function areaRoom() {
+  hellRoom ?? (hellRoom = roomWithLetters((args.poi ?? "").toLowerCase()));
+  return hellRoom;
+}
+var ADVENTURE = {
+  done: () => false,
+  room: areaRoom,
+  adventure: () => adventureIn(areaRoom())
+};
+
+// KoLmafia doesn't cache a monster missing from your Manuel, so every uncached lookup is a page request.
+var factoidCounts = new Map();
+function factoids(monster) {
+  var count = factoidCounts.get(monster);
+  if (count === undefined) {
+    count = require$$0.monsterFactoidsAvailable(monster, false);
+    factoidCounts.set(monster, count);
+  }
+  return count;
+}
+var factoidRoom = null;
+var factoidLetters = "";
+var factoidRooms = null;
+// The room with the most monsters still missing factoids, staying put on a tie.
+function chooseFactoidRoom() {
+  var letters = _toConsumableArray(labyrinthMonsters()).filter(_ref => {
+    var _ref2 = _slicedToArray(_ref, 2),
+      monster = _ref2[1];
+    return factoids(monster) < MAX_FACTOIDS;
+  }).map(_ref3 => {
+    var _ref4 = _slicedToArray(_ref3, 1),
+      letter = _ref4[0];
+    return letter;
+  }).join("");
+  var rooms = openRooms();
+  if (letters === factoidLetters && rooms === factoidRooms) return factoidRoom;
+  factoidLetters = letters;
+  factoidRooms = rooms;
+  var scored = rooms.map(room => ({
+    room,
+    score: _toConsumableArray(room.letters).filter(letter => letters.includes(letter)).length
+  }));
+  var top = scored.reduce((best, _ref5) => {
+    var score = _ref5.score;
+    return Math.max(best, score);
+  }, 0);
+  var best = scored.filter(_ref6 => {
+    var score = _ref6.score;
+    return top && score === top;
+  }).map(_ref7 => {
+    var room = _ref7.room;
+    return room;
+  });
+  factoidRoom = best.find(_ref8 => {
+    var index = _ref8.index;
+    return index === (factoidRoom === null || factoidRoom === void 0 ? void 0 : factoidRoom.index);
+  }) ?? farthestRoom(best);
+  return factoidRoom;
+}
+
+// The locket's monster list can't be read once its reminisces are spent, so then none count as known.
+var locketKnown = null;
+var locketFought = new Set();
+function needsLocket(monster) {
+  if (!have$C()) return false;
+  locketKnown ?? (locketKnown = new Set(reminiscesLeft() > 0 ? unlockedLocketMonsters() : []));
+  return !locketKnown.has(monster) && !locketFought.has(monster);
+}
+var FACTOIDS = {
+  done: () => !chooseFactoidRoom(),
+  room: chooseFactoidRoom,
+  adventure: () => {
+    var room = chooseFactoidRoom();
+    if (room) adventureIn(room);
+  },
+  outfit: () => {
+    var room = chooseFactoidRoom();
+    return room && roomMonsters(room).some(needsLocket) ? {
+      equip: [LOCKET]
+    } : {};
+  },
+  post: () => {
+    var monster = require$$0.lastMonster();
+    if (factoidCounts.has(monster)) {
+      factoidCounts.set(monster, require$$0.monsterFactoidsAvailable(monster, false));
+    }
+    if (require$$0.haveEquipped(LOCKET)) locketFought.add(monster);
+  }
+};
+var finishedTowers = new Set();
+var towerRoom = null;
+function chooseTower() {
+  var towers = availableTowers().filter(_ref9 => {
+    var index = _ref9.index;
+    return !finishedTowers.has(index);
+  });
+  towerRoom = towers.find(_ref0 => {
+    var index = _ref0.index;
+    return index === (towerRoom === null || towerRoom === void 0 ? void 0 : towerRoom.index);
+  }) ?? farthestRoom(towers);
+  return towerRoom;
+}
+var TOWERS = {
+  done: () => !chooseTower(),
+  room: chooseTower,
+  adventure: () => {
+    var tower = chooseTower();
+    if (!tower) return;
+    var options = visitPoi(tower);
+    var fight = Object.entries(options).find(_ref1 => {
+      var _ref10 = _slicedToArray(_ref1, 2),
+        text = _ref10[1];
+      return /attack|fight/i.test(text);
+    });
+    if (fight) {
+      require$$0.runChoice(Number(fight[0]));
+      return;
+    }
+    printh(`No fight option at the guard tower in ${tower.name} (${tower.x}, ${tower.y}): ${JSON.stringify(options)}`);
+    finishedTowers.add(tower.index);
+  },
+  post: () => {
+    leavePoi();
+    refreshLabyrinth();
+  }
+};
+var ACTIVITIES = {
+  adventure: ADVENTURE,
+  factoids: FACTOIDS,
+  towers: TOWERS
+};
+var activity = () => ACTIVITIES[args.mode] ?? ADVENTURE;
+var hellOutfit = () => {
+  var _activity$outfit, _activity;
+  return ((_activity$outfit = (_activity = activity()).outfit) === null || _activity$outfit === void 0 ? void 0 : _activity$outfit.call(_activity)) ?? {};
+};
+var isElemental = () => {
+  var room = activity().room();
+  return room !== null && isElementalRoom(room);
+};
 function freeKillTask(fragment, action) {
   var source = arguments.length > 2 && arguments[2] !== undefined ? arguments[2] : {};
-  return _objectSpread2({
+  return _objectSpread2(_objectSpread2({
     name: `${action}`,
-    do: () => getLocation(),
+    do: () => activity().adventure(),
+    post: () => {
+      var _activity$post, _activity2;
+      return (_activity$post = (_activity2 = activity()).post) === null || _activity$post === void 0 ? void 0 : _activity$post.call(_activity2);
+    },
     sobriety: "sober",
     outfit: () => taskOutfit({
       isFree: true,
       wandererType: getLocation()
-    }, source),
-    combat: new CrimboStrategy(() => Macro.islandKillWith(action))
-  }, fragment);
+    }, source, hellOutfit()),
+    combat: new CrimboStrategy(() => Macro.crimboKillWith(action, isElemental()))
+  }, fragment), {}, {
+    completed: () => activity().done() || fragment.completed()
+  });
 }
 
 // function freeRunTask(
@@ -26912,7 +27261,7 @@ function freeKillTask(fragment, action) {
 //     do: () => getLocation(),
 //     sobriety: "sober",
 //     outfit: () => islandOutfit("freerun", source),
-//     combat: new CrimboStrategy(() => Macro.islandRunWith(action)),
+//     combat: new CrimboStrategy(() => Macro.crimboRunWith(action, isElemental())),
 //     ...fragment,
 //   };
 // }
@@ -26947,8 +27296,8 @@ function freeKillTask(fragment, action) {
 //     },
 // ];
 
-var ISLAND_QUEST = {
-  name: "Island Adventuring",
+var HELL_QUEST = {
+  name: "Crimbo26",
   tasks: [
   // {
   //   name: "Forced Noncombat",
@@ -27062,14 +27411,18 @@ var ISLAND_QUEST = {
   // ),
   // Regular Attack
   {
-    name: "Island Adventuring",
-    completed: () => require$$0.myAdventures() === 0,
-    do: () => getLocation(),
-    combat: new CrimboStrategy(() => Macro.islandCombat()),
+    name: "Hell Adventuring",
+    completed: () => require$$0.myAdventures() === 0 || activity().done(),
+    do: () => activity().adventure(),
+    post: () => {
+      var _activity$post2, _activity3;
+      return (_activity$post2 = (_activity3 = activity()).post) === null || _activity$post2 === void 0 ? void 0 : _activity$post2.call(_activity3);
+    },
+    combat: new CrimboStrategy(() => Macro.crimboCombat(isElemental())),
     outfit: () => taskOutfit({
       isFree: false,
       wandererType: getLocation()
-    }),
+    }, hellOutfit()),
     sobriety: "either"
   }]
 };
@@ -27079,8 +27432,8 @@ var SETUP_QUEST = {
   name: "Setup",
   tasks: [{
     name: "Validate Location",
-    completed: () => args.location.zone === "Crimbo25" || args.location.zone === "Override",
-    do: () => require$$0.abort(`${args.location} zone '${args.location.zone}' is not Crimbo25 or Override`),
+    completed: () => args.location.zone === "Crimbo26" || args.location.zone === "Override",
+    do: () => require$$0.abort(`${args.location} zone '${args.location.zone}' is not Crimbo26 or Override`),
     sobriety: "either",
     limit: {
       skip: 1
@@ -27211,8 +27564,9 @@ var turncount = require$$0.myTurncount();
 var completed = () => args.turns > 0 ? require$$0.myTurncount() - turncount >= args.turns || require$$0.myAdventures() === 0 : require$$0.myAdventures() <= -args.turns;
 var Tasks = getTasks([SETUP_QUEST, _objectSpread2(_objectSpread2({}, GLOBAL_QUEST), {}, {
   completed
-}), _objectSpread2(_objectSpread2({}, ISLAND_QUEST), {}, {
-  completed
+}), _objectSpread2(_objectSpread2({}, HELL_QUEST), {}, {
+  completed,
+  ready: () => isCrimboZone(getLocation())
 })]);
 
 function main(command) {
@@ -27221,10 +27575,16 @@ function main(command) {
     Args.showHelp(args);
     return;
   }
+  if (args.mode === "adventure" && !/^[a-z]{3}$/i.test(args.poi ?? "")) {
+    throw new Error("mode=adventure needs poi, the three letters of a labyrinth zone (e.g. poi=fxw)");
+  }
+  if (args.mode === "factoids" && !monsterManuelAvailable()) {
+    throw new Error("mode=factoids needs a Monster Manuel");
+  }
   setDefaultMaximizeOptions({
     preventSlot: $slots`crown-of-thrones, buddy-bjorn`
   });
-  sinceKolmafiaRevision(28818); // Shanties
+  sinceKolmafiaRevision(29524); // Endless Hell Labyrinth monsters
 
   var targetTurns = args.turns > 0 && args.turns !== Infinity ? args.turns :
   // Add args.turns to adventures in case it's a negative input, harmless if it's 0
