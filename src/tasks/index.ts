@@ -1,9 +1,9 @@
-import { args } from "../lib";
+import { args, getLocation, isCrimboZone } from "../lib";
 import { getTasks } from "grimoire-kolmafia";
 import { myAdventures, myTurncount } from "kolmafia";
 
 import { GLOBAL_QUEST } from "./global";
-import { ISLAND_QUEST } from "./island";
+import { HELL_QUEST } from "./hell";
 import { SETUP_QUEST } from "./setup";
 
 const turncount = myTurncount();
@@ -15,5 +15,5 @@ const completed = () =>
 export default getTasks([
   SETUP_QUEST,
   { ...GLOBAL_QUEST, completed },
-  { ...ISLAND_QUEST, completed },
+  { ...HELL_QUEST, completed, ready: () => isCrimboZone(getLocation()) },
 ]);

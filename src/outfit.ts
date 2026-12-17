@@ -71,7 +71,7 @@ const adventuresFamiliars = (allowEquipment?: boolean) =>
     : $familiars`Temporal Riftlet`;
 const chooseFamiliar = (options: MenuOptions = {}): Familiar => {
   if (
-    options.location?.zone === "Crimbo25" ||
+    options.location?.zone === "Crimbo26" ||
     options.location?.zone === "Override"
   ) {
     if (args.shrub && get("shrubGifts") === "gifts")

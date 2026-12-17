@@ -10,6 +10,7 @@ import {
   myPrimestat,
   myTurncount,
   print,
+  visitUrl,
 } from "kolmafia";
 import {
   $familiar,
@@ -46,6 +47,15 @@ export function printd(message: string) {
   }
 }
 
+let monsterManuelCached: boolean | undefined = undefined;
+export function monsterManuelAvailable(): boolean {
+  if (monsterManuelCached !== undefined) return Boolean(monsterManuelCached);
+  monsterManuelCached = visitUrl("questlog.php?which=3").includes(
+    "Monster Manuel",
+  );
+  return Boolean(monsterManuelCached);
+}
+
 export function sober() {
   return (
     myInebriety() <=
@@ -54,7 +64,7 @@ export function sober() {
 }
 
 export const args = Args.create(
-  "crimbo25",
+  "crimbo26",
   "A script for farming skeleton stuff",
   {
     ascend: Args.flag({
@@ -67,7 +77,19 @@ export const args = Args.create(
     }),
     location: Args.location({
       help: "The location to adventure in.",
-      default: $location`A Smoldering Pelvis`,
+      default: $location`Endless Hell Labyrinth`,
+    }),
+    mode: Args.string({
+      help: "What to do in the Endless Hell Labyrinth.",
+      options: [
+        ["adventure", "Adventure in the zone given by poi."],
+        ["factoids", "Collect factoids for monsters."],
+        ["towers", "Fight in guard towers."],
+      ],
+      default: "adventure",
+    }),
+    poi: Args.string({
+      help: "The three letters POI.",
     }),
     shrub: Args.boolean({
       help: "Whether to use the Crimbo Shrub when farming Crimbo zones.",

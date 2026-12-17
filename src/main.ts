@@ -9,7 +9,7 @@ import {
 
 import { defaultEffects, prebuff } from "./effects";
 import { CrimboEngine } from "./engine";
-import { args, printh } from "./lib";
+import { args, monsterManuelAvailable, printh } from "./lib";
 import Tasks from "./tasks";
 
 export function main(command?: string) {
@@ -20,11 +20,21 @@ export function main(command?: string) {
     return;
   }
 
+  if (args.mode === "adventure" && !/^[a-z]{3}$/i.test(args.poi ?? "")) {
+    throw new Error(
+      "mode=adventure needs poi, the three letters of a labyrinth zone (e.g. poi=fxw)",
+    );
+  }
+
+  if (args.mode === "factoids" && !monsterManuelAvailable()) {
+    throw new Error("mode=factoids needs a Monster Manuel");
+  }
+
   setDefaultMaximizeOptions({
     preventSlot: $slots`crown-of-thrones, buddy-bjorn`,
   });
 
-  sinceKolmafiaRevision(28818); // Shanties
+  sinceKolmafiaRevision(29524); // Endless Hell Labyrinth monsters
 
   const targetTurns =
     args.turns > 0 && args.turns !== Infinity

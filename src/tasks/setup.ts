@@ -45,10 +45,10 @@ export const SETUP_QUEST: Quest<CrimboTask> = {
     {
       name: "Validate Location",
       completed: () =>
-        args.location.zone === "Crimbo25" || args.location.zone === "Override",
+        args.location.zone === "Crimbo26" || args.location.zone === "Override",
       do: () =>
         abort(
-          `${args.location} zone '${args.location.zone}' is not Crimbo25 or Override`,
+          `${args.location} zone '${args.location.zone}' is not Crimbo26 or Override`,
         ),
       sobriety: "either",
       limit: { skip: 1 },

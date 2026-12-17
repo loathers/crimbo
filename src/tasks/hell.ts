@@ -1,10 +1,189 @@
 import { CrimboStrategy, CrimboTask } from "../engine";
-import { getLocation } from "../lib";
+import {
+  Room,
+  adventureIn,
+  availableTowers,
+  farthestRoom,
+  isElementalRoom,
+  labyrinthMonsters,
+  leavePoi,
+  openRooms,
+  refreshLabyrinth,
+  roomMonsters,
+  roomWithLetters,
+  visitPoi,
+} from "../labyrinth";
+import { args, getLocation, printh } from "../lib";
 import Macro from "../macro";
 import { taskOutfit } from "../outfit";
 import { OutfitSpec, Quest } from "grimoire-kolmafia";
-import { Item, Skill, mallPrice, myAdventures } from "kolmafia";
-import { $effect, $item, $items, $skill, get, have } from "libram";
+import {
+  Item,
+  Monster,
+  Skill,
+  haveEquipped,
+  lastMonster,
+  mallPrice,
+  monsterFactoidsAvailable,
+  myAdventures,
+  runChoice,
+} from "kolmafia";
+import {
+  $effect,
+  $item,
+  $items,
+  $skill,
+  CombatLoversLocket,
+  get,
+  have,
+} from "libram";
+
+const MAX_FACTOIDS = 3;
+const LOCKET = $item`combat lover's locket`;
+
+type HellActivity = {
+  done: () => boolean;
+  room: () => Room | null;
+  adventure: () => void;
+  outfit?: () => OutfitSpec;
+  post?: () => void;
+};
+
+let hellRoom: Room | null = null;
+function areaRoom(): Room {
+  hellRoom ??= roomWithLetters((args.poi ?? "").toLowerCase());
+  return hellRoom;
+}
+
+const ADVENTURE: HellActivity = {
+  done: () => false,
+  room: areaRoom,
+  adventure: () => adventureIn(areaRoom()),
+};
+
+// KoLmafia doesn't cache a monster missing from your Manuel, so every uncached lookup is a page request.
+const factoidCounts = new Map<Monster, number>();
+function factoids(monster: Monster): number {
+  let count = factoidCounts.get(monster);
+  if (count === undefined) {
+    count = monsterFactoidsAvailable(monster, false);
+    factoidCounts.set(monster, count);
+  }
+  return count;
+}
+
+let factoidRoom: Room | null = null;
+let factoidLetters = "";
+let factoidRooms: Room[] | null = null;
+// The room with the most monsters still missing factoids, staying put on a tie.
+function chooseFactoidRoom(): Room | null {
+  const letters = [...labyrinthMonsters()]
+    .filter(([, monster]) => factoids(monster) < MAX_FACTOIDS)
+    .map(([letter]) => letter)
+    .join("");
+  const rooms = openRooms();
+  if (letters === factoidLetters && rooms === factoidRooms) return factoidRoom;
+  factoidLetters = letters;
+  factoidRooms = rooms;
+
+  const scored = rooms.map((room) => ({
+    room,
+    score: [...room.letters].filter((letter) => letters.includes(letter))
+      .length,
+  }));
+  const top = scored.reduce((best, { score }) => Math.max(best, score), 0);
+  const best = scored
+    .filter(({ score }) => top && score === top)
+    .map(({ room }) => room);
+  factoidRoom =
+    best.find(({ index }) => index === factoidRoom?.index) ??
+    farthestRoom(best);
+  return factoidRoom;
+}
+
+// The locket's monster list can't be read once its reminisces are spent, so then none count as known.
+let locketKnown: Set<Monster> | null = null;
+const locketFought = new Set<Monster>();
+function needsLocket(monster: Monster): boolean {
+  if (!CombatLoversLocket.have()) return false;
+  locketKnown ??= new Set(
+    CombatLoversLocket.reminiscesLeft() > 0
+      ? CombatLoversLocket.unlockedLocketMonsters()
+      : [],
+  );
+  return !locketKnown.has(monster) && !locketFought.has(monster);
+}
+
+const FACTOIDS: HellActivity = {
+  done: () => !chooseFactoidRoom(),
+  room: chooseFactoidRoom,
+  adventure: () => {
+    const room = chooseFactoidRoom();
+    if (room) adventureIn(room);
+  },
+  outfit: () => {
+    const room = chooseFactoidRoom();
+    return room && roomMonsters(room).some(needsLocket)
+      ? { equip: [LOCKET] }
+      : {};
+  },
+  post: () => {
+    const monster = lastMonster();
+    if (factoidCounts.has(monster)) {
+      factoidCounts.set(monster, monsterFactoidsAvailable(monster, false));
+    }
+    if (haveEquipped(LOCKET)) locketFought.add(monster);
+  },
+};
+
+const finishedTowers = new Set<number>();
+let towerRoom: Room | null = null;
+function chooseTower(): Room | null {
+  const towers = availableTowers().filter(
+    ({ index }) => !finishedTowers.has(index),
+  );
+  towerRoom =
+    towers.find(({ index }) => index === towerRoom?.index) ??
+    farthestRoom(towers);
+  return towerRoom;
+}
+
+const TOWERS: HellActivity = {
+  done: () => !chooseTower(),
+  room: chooseTower,
+  adventure: () => {
+    const tower = chooseTower();
+    if (!tower) return;
+    const options = visitPoi(tower);
+    const fight = Object.entries(options).find(([, text]) =>
+      /attack|fight/i.test(text),
+    );
+    if (fight) {
+      runChoice(Number(fight[0]));
+      return;
+    }
+    printh(
+      `No fight option at the guard tower in ${tower.name} (${tower.x}, ${tower.y}): ${JSON.stringify(options)}`,
+    );
+    finishedTowers.add(tower.index);
+  },
+  post: () => {
+    leavePoi();
+    refreshLabyrinth();
+  },
+};
+
+const ACTIVITIES: Record<string, HellActivity> = {
+  adventure: ADVENTURE,
+  factoids: FACTOIDS,
+  towers: TOWERS,
+};
+const activity = () => ACTIVITIES[args.mode] ?? ADVENTURE;
+const hellOutfit = () => activity().outfit?.() ?? {};
+const isElemental = () => {
+  const room = activity().room();
+  return room !== null && isElementalRoom(room);
+};
 
 function freeKillTask(
   fragment: Omit<CrimboTask, "do" | "sobriety" | "name" | "outfit" | "combat">,
@@ -13,12 +192,20 @@ function freeKillTask(
 ): CrimboTask {
   return {
     name: `${action}`,
-    do: () => getLocation(),
+    do: () => activity().adventure(),
+    post: () => activity().post?.(),
     sobriety: "sober",
     outfit: () =>
-      taskOutfit({ isFree: true, wandererType: getLocation() }, source),
-    combat: new CrimboStrategy(() => Macro.islandKillWith(action)),
+      taskOutfit(
+        { isFree: true, wandererType: getLocation() },
+        source,
+        hellOutfit(),
+      ),
+    combat: new CrimboStrategy(() =>
+      Macro.crimboKillWith(action, isElemental()),
+    ),
     ...fragment,
+    completed: () => activity().done() || fragment.completed(),
   };
 }
 
@@ -32,7 +219,7 @@ function freeKillTask(
 //     do: () => getLocation(),
 //     sobriety: "sober",
 //     outfit: () => islandOutfit("freerun", source),
-//     combat: new CrimboStrategy(() => Macro.islandRunWith(action)),
+//     combat: new CrimboStrategy(() => Macro.crimboRunWith(action, isElemental())),
 //     ...fragment,
 //   };
 // }
@@ -67,8 +254,8 @@ function freeKillTask(
 //     },
 // ];
 
-export const ISLAND_QUEST: Quest<CrimboTask> = {
-  name: "Island Adventuring",
+export const HELL_QUEST: Quest<CrimboTask> = {
+  name: "Crimbo26",
   tasks: [
     // {
     //   name: "Forced Noncombat",
@@ -224,11 +411,16 @@ export const ISLAND_QUEST: Quest<CrimboTask> = {
     // ),
     // Regular Attack
     {
-      name: "Island Adventuring",
-      completed: () => myAdventures() === 0,
-      do: () => getLocation(),
-      combat: new CrimboStrategy(() => Macro.islandCombat()),
-      outfit: () => taskOutfit({ isFree: false, wandererType: getLocation() }),
+      name: "Hell Adventuring",
+      completed: () => myAdventures() === 0 || activity().done(),
+      do: () => activity().adventure(),
+      post: () => activity().post?.(),
+      combat: new CrimboStrategy(() => Macro.crimboCombat(isElemental())),
+      outfit: () =>
+        taskOutfit(
+          { isFree: false, wandererType: getLocation() },
+          hellOutfit(),
+        ),
       sobriety: "either",
     },
   ] as CrimboTask[],
