@@ -93,6 +93,17 @@ export const args = Args.create(
     poi: Args.string({
       help: "The three letters POI.",
     }),
+    element: Args.string({
+      help: "Only visit rooms of this element.",
+      options: [
+        ["physical"],
+        ["hot"],
+        ["cold"],
+        ["stench"],
+        ["spooky"],
+        ["sleaze"],
+      ],
+    }),
     shrub: Args.boolean({
       help: "Whether to use the Crimbo Shrub when farming Crimbo zones.",
       default: false,

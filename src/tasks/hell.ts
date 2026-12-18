@@ -61,9 +61,12 @@ type HellActivity = {
   post?: () => void;
 };
 
+const inElement = (room: Room) =>
+  !args.element || room.element === args.element;
+
 let hellRoom: Room | null = null;
 function areaRoom(): Room {
-  hellRoom ??= roomWithLetters((args.poi ?? "").toLowerCase());
+  hellRoom ??= roomWithLetters((args.poi ?? "").toLowerCase(), args.element);
   return hellRoom;
 }
 
@@ -98,7 +101,7 @@ function chooseFactoidRoom(): Room | null {
   factoidLetters = letters;
   factoidRooms = rooms;
 
-  const scored = rooms.map((room) => ({
+  const scored = rooms.filter(inElement).map((room) => ({
     room,
     score: [...room.letters].filter((letter) => letters.includes(letter))
       .length,
@@ -152,7 +155,7 @@ const finishedTowers = new Set<number>();
 let towerRoom: Room | null = null;
 function chooseTower(): Room | null {
   const towers = availableTowers().filter(
-    ({ index }) => !finishedTowers.has(index),
+    (room) => inElement(room) && !finishedTowers.has(room.index),
   );
   towerRoom =
     towers.find(({ index }) => index === towerRoom?.index) ??
@@ -210,7 +213,10 @@ function pileRequirement(pile: Room): number {
 
 function gemPiles(element: string): Room[] {
   return availablePois("trial").filter(
-    (room) => room.element === element && !unreachablePiles.has(room.index),
+    (room) =>
+      room.element === element &&
+      inElement(room) &&
+      !unreachablePiles.has(room.index),
   );
 }
 
@@ -318,7 +324,9 @@ const PILES: HellActivity = {
 const finishedMounds = new Set<number>();
 function chooseMound(): Room | null {
   return farthestRoom(
-    availablePois("meat").filter(({ index }) => !finishedMounds.has(index)),
+    availablePois("meat").filter(
+      (room) => inElement(room) && !finishedMounds.has(room.index),
+    ),
   );
 }
 

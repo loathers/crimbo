@@ -161,15 +161,19 @@ export function farthestRoom(candidates: Room[]): Room | null {
 
 /**
  * @param letters The zone's three letters, e.g. "fxw" for The Fiendish X-Ray Windmill.
+ * @param element Only rooms of this element, e.g. "physical"; any element when absent.
  * @returns The open room with those letters farthest from the start.
  */
-export function roomWithLetters(letters: string): Room {
+export function roomWithLetters(letters: string, element?: string): Room {
   const room = farthestRoom(
-    openRooms().filter((room) => room.letters === letters),
+    openRooms().filter(
+      (room) =>
+        room.letters === letters && (!element || room.element === element),
+    ),
   );
   if (!room) {
     throw new Error(
-      `No open, unlocked Hell Labyrinth zone with the letters ${letters}`,
+      `No open, unlocked ${element ? `${element} ` : ""}Hell Labyrinth zone with the letters ${letters}`,
     );
   }
   return room;
