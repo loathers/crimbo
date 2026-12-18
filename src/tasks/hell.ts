@@ -362,8 +362,8 @@ function poiActivity(kind: string, ownOutfit?: () => OutfitSpec): HellActivity {
 
 const MEAT = poiActivity("meat");
 
-const VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick`;
-const UNTESTED_PICKAXES = $items`dwarvish war mattock, cyber-mattock`;
+const VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick, dwarvish war mattock`;
+const UNTESTED_PICKAXES = $items`cyber-mattock`;
 const HAND = $familiar`Disembodied Hand`;
 const VEIN = poiActivity("vein", () => ({
   ...(have(HAND) ? { familiar: HAND } : {}),
