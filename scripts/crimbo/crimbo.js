@@ -25935,6 +25935,10 @@ var args = Args.create("crimbo26", "A script for farming skeleton stuff", {
   poi: Args.string({
     help: "The three letters POI."
   }),
+  element: Args.string({
+    help: "Only visit rooms of this element.",
+    options: [["physical"], ["hot"], ["cold"], ["stench"], ["spooky"], ["sleaze"]]
+  }),
   shrub: Args.boolean({
     help: "Whether to use the Crimbo Shrub when farming Crimbo zones.",
     default: false
@@ -27020,12 +27024,13 @@ function farthestRoom(candidates) {
 
 /**
  * @param letters The zone's three letters, e.g. "fxw" for The Fiendish X-Ray Windmill.
+ * @param element Only rooms of this element, e.g. "physical"; any element when absent.
  * @returns The open room with those letters farthest from the start.
  */
-function roomWithLetters(letters) {
-  var room = farthestRoom(openRooms().filter(room => room.letters === letters));
+function roomWithLetters(letters, element) {
+  var room = farthestRoom(openRooms().filter(room => room.letters === letters && (!element || room.element === element)));
   if (!room) {
-    throw new Error(`No open, unlocked Hell Labyrinth zone with the letters ${letters}`);
+    throw new Error(`No open, unlocked ${element ? `${element} ` : ""}Hell Labyrinth zone with the letters ${letters}`);
   }
   return room;
 }
@@ -27093,9 +27098,10 @@ function leavePoi() {
 
 var MAX_FACTOIDS = 3;
 var LOCKET = $item`combat lover's locket`;
+var inElement = room => !args.element || room.element === args.element;
 var hellRoom = null;
 function areaRoom() {
-  hellRoom ?? (hellRoom = roomWithLetters((args.poi ?? "").toLowerCase()));
+  hellRoom ?? (hellRoom = roomWithLetters((args.poi ?? "").toLowerCase(), args.element));
   return hellRoom;
 }
 var ADVENTURE = {
@@ -27132,7 +27138,7 @@ function chooseFactoidRoom() {
   if (letters === factoidLetters && rooms === factoidRooms) return factoidRoom;
   factoidLetters = letters;
   factoidRooms = rooms;
-  var scored = rooms.map(room => ({
+  var scored = rooms.filter(inElement).map(room => ({
     room,
     score: _toConsumableArray(room.letters).filter(letter => letters.includes(letter)).length
   }));
@@ -27186,12 +27192,9 @@ var FACTOIDS = {
 var finishedTowers = new Set();
 var towerRoom = null;
 function chooseTower() {
-  var towers = availableTowers().filter(_ref9 => {
+  var towers = availableTowers().filter(room => inElement(room) && !finishedTowers.has(room.index));
+  towerRoom = towers.find(_ref9 => {
     var index = _ref9.index;
-    return !finishedTowers.has(index);
-  });
-  towerRoom = towers.find(_ref0 => {
-    var index = _ref0.index;
     return index === (towerRoom === null || towerRoom === void 0 ? void 0 : towerRoom.index);
   }) ?? farthestRoom(towers);
   return towerRoom;
@@ -27204,9 +27207,9 @@ var TOWERS = {
     if (!tower) return;
     var _visitPoi = visitPoi(tower),
       options = _visitPoi.options;
-    var fight = Object.entries(options).find(_ref1 => {
-      var _ref10 = _slicedToArray(_ref1, 2),
-        text = _ref10[1];
+    var fight = Object.entries(options).find(_ref0 => {
+      var _ref1 = _slicedToArray(_ref0, 2),
+        text = _ref1[1];
       return /attack|fight/i.test(text);
     });
     if (fight) {
@@ -27233,26 +27236,26 @@ function pileRequirement(pile) {
   return pileRequirements.get(pile.index) ?? Math.ceil(roomDistance(pile) / PILE_DISTANCE_PER_RESISTANCE);
 }
 function gemPiles(element) {
-  return availablePois("trial").filter(room => room.element === element && !unreachablePiles.has(room.index));
+  return availablePois("trial").filter(room => room.element === element && inElement(room) && !unreachablePiles.has(room.index));
 }
 
 // The elemental gem you have fewest of, among those with a pile left in reach.
 function pileGem() {
-  var gems = _toConsumableArray(PILE_GEMS).filter(_ref11 => {
-    var _ref12 = _slicedToArray(_ref11, 1),
-      element = _ref12[0];
+  var gems = _toConsumableArray(PILE_GEMS).filter(_ref10 => {
+    var _ref11 = _slicedToArray(_ref10, 1),
+      element = _ref11[0];
     return gemPiles(element).length > 0;
-  }).map(_ref13 => {
-    var _ref14 = _slicedToArray(_ref13, 2),
-      element = _ref14[0],
-      gem = _ref14[1];
+  }).map(_ref12 => {
+    var _ref13 = _slicedToArray(_ref12, 2),
+      element = _ref13[0],
+      gem = _ref13[1];
     return {
       element,
       gem
     };
   });
-  return gems.length ? maxBy(gems, _ref15 => {
-    var gem = _ref15.gem;
+  return gems.length ? maxBy(gems, _ref14 => {
+    var gem = _ref14.gem;
     return require$$0.availableAmount(gem);
   }, true) : null;
 }
@@ -27320,9 +27323,9 @@ var PILES = {
       pileRequirements.set(pile.index, required);
       if (required > resistance) return;
     }
-    var take = Object.entries(options).find(_ref16 => {
-      var _ref17 = _slicedToArray(_ref16, 2),
-        label = _ref17[1];
+    var take = Object.entries(options).find(_ref15 => {
+      var _ref16 = _slicedToArray(_ref15, 2),
+        label = _ref16[1];
       return /pick them up/i.test(label);
     });
     if (!take) {
@@ -27349,10 +27352,7 @@ var PILES = {
 };
 var finishedMounds = new Set();
 function chooseMound() {
-  return farthestRoom(availablePois("meat").filter(_ref18 => {
-    var index = _ref18.index;
-    return !finishedMounds.has(index);
-  }));
+  return farthestRoom(availablePois("meat").filter(room => inElement(room) && !finishedMounds.has(room.index)));
 }
 var MEAT = {
   done: () => !chooseMound(),
@@ -27364,9 +27364,9 @@ var MEAT = {
     var _visitPoi3 = visitPoi(mound),
       options = _visitPoi3.options;
     // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
-    var take = Object.entries(options).find(_ref19 => {
-      var _ref20 = _slicedToArray(_ref19, 2),
-        label = _ref20[1];
+    var take = Object.entries(options).find(_ref17 => {
+      var _ref18 = _slicedToArray(_ref17, 2),
+        label = _ref18[1];
       return /\(1(?: Adventure)?\)$/i.test(label);
     });
     if (take) {
