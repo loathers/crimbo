@@ -27385,8 +27385,8 @@ function poiActivity(kind, ownOutfit) {
   };
 }
 var MEAT = poiActivity("meat");
-var VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick`;
-var UNTESTED_PICKAXES = $items`dwarvish war mattock, cyber-mattock`;
+var VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick, dwarvish war mattock`;
+var UNTESTED_PICKAXES = $items`cyber-mattock`;
 var HAND = $familiar`Disembodied Hand`;
 var VEIN = poiActivity("vein", () => _objectSpread2(_objectSpread2({}, have$1g(HAND) ? {
   familiar: HAND
