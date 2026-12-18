@@ -27391,7 +27391,7 @@ var HAND = $familiar`Disembodied Hand`;
 var VEIN = poiActivity("vein", () => _objectSpread2(_objectSpread2({}, have$1g(HAND) ? {
   familiar: HAND
 } : {}), {}, {
-  bonuses: new Map([].concat(_toConsumableArray(VEIN_PICKAXES.map(pickaxe => [pickaxe, 2])), _toConsumableArray(UNTESTED_PICKAXES.map(pickaxe => [pickaxe, 1]))))
+  bonuses: new Map([].concat(_toConsumableArray(VEIN_PICKAXES.map(pickaxe => [pickaxe, 200])), _toConsumableArray(UNTESTED_PICKAXES.map(pickaxe => [pickaxe, 100]))))
 }));
 var ACTIVITIES = {
   adventure: ADVENTURE,
