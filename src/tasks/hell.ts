@@ -368,8 +368,8 @@ const HAND = $familiar`Disembodied Hand`;
 const VEIN = poiActivity("vein", () => ({
   ...(have(HAND) ? { familiar: HAND } : {}),
   bonuses: new Map([
-    ...VEIN_PICKAXES.map((pickaxe) => [pickaxe, 2] as const),
-    ...UNTESTED_PICKAXES.map((pickaxe) => [pickaxe, 1] as const),
+    ...VEIN_PICKAXES.map((pickaxe) => [pickaxe, 200] as const),
+    ...UNTESTED_PICKAXES.map((pickaxe) => [pickaxe, 100] as const),
   ]),
 }));
 
