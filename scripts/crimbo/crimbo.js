@@ -25929,7 +25929,7 @@ var args = Args.create("crimbo26", "A script for farming skeleton stuff", {
   }),
   mode: Args.string({
     help: "What to do in the Endless Hell Labyrinth.",
-    options: [["adventure", "Adventure in the zone given by poi."], ["factoids", "Collect factoids for monsters."], ["towers", "Fight in guard towers."], ["piles", "Collect gem piles."], ["meat", "Collect meat mounds."]],
+    options: [["adventure", "Adventure in the zone given by poi."], ["factoids", "Collect factoids for monsters."], ["towers", "Fight in guard towers."], ["piles", "Collect gem piles."], ["meat", "Collect meat mounds."], ["vein", "Mine gem veins."]],
     default: "adventure"
   }),
   poi: Args.string({
@@ -27350,43 +27350,56 @@ var PILES = {
     refreshLabyrinth();
   }
 };
-var finishedMounds = new Set();
-function chooseMound() {
-  return farthestRoom(availablePois("meat").filter(room => inElement(room) && !finishedMounds.has(room.index)));
-}
-var MEAT = {
-  done: () => !chooseMound(),
-  room: () => null,
-  noncombat: true,
-  adventure: () => {
-    var mound = chooseMound();
-    if (!mound) return;
-    var _visitPoi3 = visitPoi(mound),
-      options = _visitPoi3.options;
-    // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
-    var take = Object.entries(options).find(_ref17 => {
-      var _ref18 = _slicedToArray(_ref17, 2),
-        label = _ref18[1];
-      return /\(1(?: Adventure)?\)$/i.test(label);
-    });
-    if (take) {
-      require$$0.runChoice(Number(take[0]));
-      return;
+
+// The farthest unspent POI of a kind, taken with its option that costs a turn.
+function poiActivity(kind, ownOutfit) {
+  var finished = new Set();
+  var choose = () => farthestRoom(availablePois(kind).filter(room => inElement(room) && !finished.has(room.index)));
+  return {
+    done: () => !choose(),
+    room: () => null,
+    noncombat: true,
+    ownOutfit,
+    adventure: () => {
+      var poi = choose();
+      if (!poi) return;
+      var _visitPoi3 = visitPoi(poi),
+        options = _visitPoi3.options;
+      // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
+      var take = Object.entries(options).find(_ref17 => {
+        var _ref18 = _slicedToArray(_ref17, 2),
+          label = _ref18[1];
+        return /\(1(?: Adventure)?\)$/i.test(label);
+      });
+      if (take) {
+        require$$0.runChoice(Number(take[0]));
+        return;
+      }
+      printh(`No ${kind} option in ${poi.name} (${poi.x}, ${poi.y}): ${JSON.stringify(options)}`);
+      finished.add(poi.index);
+    },
+    post: () => {
+      leavePoi();
+      refreshLabyrinth();
     }
-    printh(`No meat option at the mound in ${mound.name} (${mound.x}, ${mound.y}): ${JSON.stringify(options)}`);
-    finishedMounds.add(mound.index);
-  },
-  post: () => {
-    leavePoi();
-    refreshLabyrinth();
-  }
-};
+  };
+}
+var MEAT = poiActivity("meat");
+var VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick`;
+var UNTESTED_PICKAXES = $items`dwarvish war mattock, cyber-mattock, high-energy mining laser, high-temperature mining drill, battery-powered drill`;
+var HAND = $familiar`Disembodied Hand`;
+var VEIN = poiActivity("vein", () => _objectSpread2(_objectSpread2({}, have$1g(HAND) ? {
+  familiar: HAND
+} : {}), {}, {
+  bonuses: new Map([].concat(_toConsumableArray(VEIN_PICKAXES.map(pickaxe => [pickaxe, 2])), _toConsumableArray(UNTESTED_PICKAXES.map(pickaxe => [pickaxe, 1]))))
+}));
 var ACTIVITIES = {
   adventure: ADVENTURE,
   factoids: FACTOIDS,
   towers: TOWERS,
   piles: PILES,
-  meat: MEAT
+  meat: MEAT,
+  vein: VEIN
 };
 var activity = () => ACTIVITIES[args.mode] ?? ADVENTURE;
 var hellOutfit = () => {
