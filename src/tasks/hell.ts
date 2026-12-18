@@ -37,6 +37,7 @@ import {
 } from "kolmafia";
 import {
   $effect,
+  $familiar,
   $item,
   $items,
   $skill,
@@ -321,41 +322,56 @@ const PILES: HellActivity = {
   },
 };
 
-const finishedMounds = new Set<number>();
-function chooseMound(): Room | null {
-  return farthestRoom(
-    availablePois("meat").filter(
-      (room) => inElement(room) && !finishedMounds.has(room.index),
-    ),
-  );
+// The farthest unspent POI of a kind, taken with its option that costs a turn.
+function poiActivity(kind: string, ownOutfit?: () => OutfitSpec): HellActivity {
+  const finished = new Set<number>();
+  const choose = () =>
+    farthestRoom(
+      availablePois(kind).filter(
+        (room) => inElement(room) && !finished.has(room.index),
+      ),
+    );
+  return {
+    done: () => !choose(),
+    room: () => null,
+    noncombat: true,
+    ownOutfit,
+    adventure: () => {
+      const poi = choose();
+      if (!poi) return;
+      const { options } = visitPoi(poi);
+      // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
+      const take = Object.entries(options).find(([, label]) =>
+        /\(1(?: Adventure)?\)$/i.test(label),
+      );
+      if (take) {
+        runChoice(Number(take[0]));
+        return;
+      }
+      printh(
+        `No ${kind} option in ${poi.name} (${poi.x}, ${poi.y}): ${JSON.stringify(options)}`,
+      );
+      finished.add(poi.index);
+    },
+    post: () => {
+      leavePoi();
+      refreshLabyrinth();
+    },
+  };
 }
 
-const MEAT: HellActivity = {
-  done: () => !chooseMound(),
-  room: () => null,
-  noncombat: true,
-  adventure: () => {
-    const mound = chooseMound();
-    if (!mound) return;
-    const { options } = visitPoi(mound);
-    // POI actions show their turn cost, e.g. "Pick them Up (1)" or "Mine the Vein (1 Adventure)"
-    const take = Object.entries(options).find(([, label]) =>
-      /\(1(?: Adventure)?\)$/i.test(label),
-    );
-    if (take) {
-      runChoice(Number(take[0]));
-      return;
-    }
-    printh(
-      `No meat option at the mound in ${mound.name} (${mound.x}, ${mound.y}): ${JSON.stringify(options)}`,
-    );
-    finishedMounds.add(mound.index);
-  },
-  post: () => {
-    leavePoi();
-    refreshLabyrinth();
-  },
-};
+const MEAT = poiActivity("meat");
+
+const VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick`;
+const UNTESTED_PICKAXES = $items`dwarvish war mattock, cyber-mattock, high-energy mining laser, high-temperature mining drill, battery-powered drill`;
+const HAND = $familiar`Disembodied Hand`;
+const VEIN = poiActivity("vein", () => ({
+  ...(have(HAND) ? { familiar: HAND } : {}),
+  bonuses: new Map([
+    ...VEIN_PICKAXES.map((pickaxe) => [pickaxe, 2] as const),
+    ...UNTESTED_PICKAXES.map((pickaxe) => [pickaxe, 1] as const),
+  ]),
+}));
 
 const ACTIVITIES: Record<string, HellActivity> = {
   adventure: ADVENTURE,
@@ -363,6 +379,7 @@ const ACTIVITIES: Record<string, HellActivity> = {
   towers: TOWERS,
   piles: PILES,
   meat: MEAT,
+  vein: VEIN,
 };
 const activity = () => ACTIVITIES[args.mode] ?? ADVENTURE;
 const hellOutfit = () => activity().outfit?.() ?? {};

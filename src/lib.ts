@@ -87,6 +87,7 @@ export const args = Args.create(
         ["towers", "Fight in guard towers."],
         ["piles", "Collect gem piles."],
         ["meat", "Collect meat mounds."],
+        ["vein", "Mine gem veins."],
       ],
       default: "adventure",
     }),
