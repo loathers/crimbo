@@ -1,6 +1,7 @@
 import { Args } from "grimoire-kolmafia";
 import { myAdventures } from "kolmafia";
 import {
+  $items,
   $slots,
   Session,
   setDefaultMaximizeOptions,
@@ -31,6 +32,7 @@ export function main(command?: string) {
   }
 
   setDefaultMaximizeOptions({
+    preventEquip: $items`familiar shackle`,
     preventSlot: $slots`crown-of-thrones, buddy-bjorn`,
   });
 
