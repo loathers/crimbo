@@ -27764,6 +27764,7 @@ function main(command) {
     throw new Error("mode=factoids needs a Monster Manuel");
   }
   setDefaultMaximizeOptions({
+    preventEquip: $items`familiar shackle`,
     preventSlot: $slots`crown-of-thrones, buddy-bjorn`
   });
   sinceKolmafiaRevision(29524); // Endless Hell Labyrinth monsters
