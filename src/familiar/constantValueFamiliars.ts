@@ -20,6 +20,8 @@ type ConstantValueFamiliar = {
   value: (options: MenuOptions) => number;
 };
 
+const ownedFamiliars = Familiar.all().filter(have);
+
 const standardFamiliars: ConstantValueFamiliar[] = [
   {
     familiar: $familiar`Obtuse Angel`,
@@ -85,10 +87,14 @@ const standardFamiliars: ConstantValueFamiliar[] = [
   //  familiar: $familiar`Skeleton of Crimbo Past`,
   //  value: () => (get("_knuckleboneDrops") < 100 ? 100_000 : 0),
   // },
-  {
-    familiar: maxBy(Familiar.all().filter(have), findLeprechaunMultiplier),
-    value: () => 1,
-  },
+  ...(ownedFamiliars.length
+    ? [
+        {
+          familiar: maxBy(ownedFamiliars, findLeprechaunMultiplier),
+          value: () => 1,
+        },
+      ]
+    : []),
 ];
 
 export default function getConstantValueFamiliars(

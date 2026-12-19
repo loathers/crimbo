@@ -241,11 +241,12 @@ function resistanceFamiliar(modifier: string): Familiar | null {
         familiarWeight(familiar) + weightAdjustment(),
         $item.none,
       );
-    const best = maxBy(
-      Familiar.all().filter((familiar) => have(familiar)),
-      resistance,
+    const owned = Familiar.all().filter((familiar) => have(familiar));
+    const best = owned.length ? maxBy(owned, resistance) : null;
+    resistanceFamiliars.set(
+      modifier,
+      best && resistance(best) > 0 ? best : null,
     );
-    resistanceFamiliars.set(modifier, resistance(best) > 0 ? best : null);
   }
   return resistanceFamiliars.get(modifier) ?? null;
 }
