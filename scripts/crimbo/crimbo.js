@@ -27259,14 +27259,15 @@ function pileGem() {
     return require$$0.availableAmount(gem);
   }, true) : null;
 }
-var resistanceFamiliars = new Map();
-function resistanceFamiliar(modifier) {
-  if (!resistanceFamiliars.has(modifier)) {
-    var resistance = familiar => require$$0.numericModifier(familiar, modifier, require$$0.familiarWeight(familiar) + require$$0.weightAdjustment(), $item.none);
-    var best = maxBy(require$$0.Familiar.all().filter(familiar => have$1g(familiar)), resistance);
-    resistanceFamiliars.set(modifier, resistance(best) > 0 ? best : null);
+var EQUIPMENT_FAMILIARS = $familiars`Disembodied Hand, Left-Hand Man`;
+var resistanceSwitches = new Map();
+function resistanceFamiliarSwitches(modifier) {
+  var switches = resistanceSwitches.get(modifier);
+  if (!switches) {
+    switches = require$$0.Familiar.all().filter(familiar => have$1g(familiar) && (EQUIPMENT_FAMILIARS.includes(familiar) || require$$0.numericModifier(familiar, modifier, require$$0.familiarWeight(familiar) + require$$0.weightAdjustment(), $item.none) > 0)).map(familiar => `+switch ${familiar}`);
+    resistanceSwitches.set(modifier, switches);
   }
-  return resistanceFamiliars.get(modifier) ?? null;
+  return switches;
 }
 
 // The resistance a pile's page asks for, if it names one.
@@ -27284,12 +27285,9 @@ var PILES = {
     var target = pileGem();
     if (!target) return {};
     var modifier = resistanceModifier(target.element);
-    var familiar = resistanceFamiliar(modifier);
-    return _objectSpread2({
-      modifier: [modifier]
-    }, familiar ? {
-      familiar
-    } : {});
+    return {
+      modifier: [modifier].concat(_toConsumableArray(resistanceFamiliarSwitches(modifier)))
+    };
   },
   adventure: () => {
     var target = pileGem();
