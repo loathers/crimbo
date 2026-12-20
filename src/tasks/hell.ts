@@ -38,6 +38,7 @@ import {
 import {
   $effect,
   $familiar,
+  $familiars,
   $item,
   $items,
   $skill,
@@ -231,23 +232,27 @@ function pileGem(): { element: string; gem: Item } | null {
     : null;
 }
 
-const resistanceFamiliars = new Map<string, Familiar | null>();
-function resistanceFamiliar(modifier: string): Familiar | null {
-  if (!resistanceFamiliars.has(modifier)) {
-    const resistance = (familiar: Familiar) =>
-      numericModifier(
-        familiar,
-        modifier,
-        familiarWeight(familiar) + weightAdjustment(),
-        $item.none,
-      );
-    const best = maxBy(
-      Familiar.all().filter((familiar) => have(familiar)),
-      resistance,
-    );
-    resistanceFamiliars.set(modifier, resistance(best) > 0 ? best : null);
+const EQUIPMENT_FAMILIARS = $familiars`Disembodied Hand, Left-Hand Man`;
+const resistanceSwitches = new Map<string, string[]>();
+function resistanceFamiliarSwitches(modifier: string): string[] {
+  let switches = resistanceSwitches.get(modifier);
+  if (!switches) {
+    switches = Familiar.all()
+      .filter(
+        (familiar) =>
+          have(familiar) &&
+          (EQUIPMENT_FAMILIARS.includes(familiar) ||
+            numericModifier(
+              familiar,
+              modifier,
+              familiarWeight(familiar) + weightAdjustment(),
+              $item.none,
+            ) > 0),
+      )
+      .map((familiar) => `+switch ${familiar}`);
+    resistanceSwitches.set(modifier, switches);
   }
-  return resistanceFamiliars.get(modifier) ?? null;
+  return switches;
 }
 
 // The resistance a pile's page asks for, if it names one.
@@ -273,8 +278,7 @@ const PILES: HellActivity = {
     const target = pileGem();
     if (!target) return {};
     const modifier = resistanceModifier(target.element);
-    const familiar = resistanceFamiliar(modifier);
-    return { modifier: [modifier], ...(familiar ? { familiar } : {}) };
+    return { modifier: [modifier, ...resistanceFamiliarSwitches(modifier)] };
   },
   adventure: () => {
     const target = pileGem();
