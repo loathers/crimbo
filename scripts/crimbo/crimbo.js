@@ -26664,8 +26664,6 @@ var chooseFamiliar = function chooseFamiliar() {
   var options = arguments.length > 0 && arguments[0] !== undefined ? arguments[0] : {};
   if (((_options$location = options.location) === null || _options$location === void 0 ? void 0 : _options$location.zone) === "Crimbo26" || ((_options$location2 = options.location) === null || _options$location2 === void 0 ? void 0 : _options$location2.zone) === "Override") {
     if (args.shrub && get$2("shrubGifts") === "gifts") return $familiar`Crimbo Shrub`;
-    if (have$c() && get$2("_knuckleboneDrops") < 100) return $familiar`Skeleton of Crimbo Past`;
-    if (have$1g($familiar`Left-Hand Man`) && have$1g($item`bone-polishing rag`) && have$1g($item`Drunkula's wineglass`) && !sober()) return $familiar`Left-Hand Man`;
     var adventuresFamiliar = adventuresFamiliars(options.allowEquipment).find(have$1g);
     if (adventuresFamiliar) return adventuresFamiliar;
   }
@@ -26699,17 +26697,11 @@ function taskOutfit(_ref3) {
     allowEquipment: !("famequip" in mergedOutfits)
   });
   outfit.equip(familiar);
-  if (outfit.familiar === $familiar`Left-Hand Man` && !sober() && isCrimboZone(location)) {
-    outfit.equip({
-      famequip: $item`bone-polishing rag`
-    });
-  } else {
-    var famEquipByPreference = [equipmentFamiliars.get(familiar), $item`tiny stillsuit`, $item`amulet coin`].filter(item => item !== undefined);
-    outfit.equip(famEquipByPreference, $slot`familiar`);
-  }
-  var weapon = mergeSpecs(ifHave("weapon", $item`undertakers' forceps`, isCrimboZone(location) && require$$0.myInebriety() <= require$$0.inebrietyLimit()), ifHave("weapon", $item`June cleaver`), ifHave("weapon", $item`Fourth of May Cosplay Saber`));
+  var famEquipByPreference = [equipmentFamiliars.get(familiar), $item`tiny stillsuit`, $item`amulet coin`].filter(item => item !== undefined);
+  outfit.equip(famEquipByPreference, $slot`familiar`);
+  var weapon = mergeSpecs(ifHave("weapon", $item`June cleaver`), ifHave("weapon", $item`Fourth of May Cosplay Saber`));
   outfit.equip(weapon);
-  var offhand = mergeSpecs(ifHave("offhand", $item`Drunkula's wineglass`, require$$0.myInebriety() > require$$0.inebrietyLimit()), ifHave("offhand", $item`bone-polishing rag`, isCrimboZone(location)), ifHave("offhand", $item`cursed magnifying glass`, !isFree && get$2("_voidFreeFights") < 5 && get$2("cursedMagnifyingGlassCount") < 13), ifHave("offhand", $item`carnivorous potted plant`, !isFree), ifHave("offhand", $item`June cleaver`, !outfit.haveEquipped($item`June cleaver`) && outfit.canEquip($item`June cleaver`)));
+  var offhand = mergeSpecs(ifHave("offhand", $item`Drunkula's wineglass`, require$$0.myInebriety() > require$$0.inebrietyLimit()), ifHave("offhand", $item`cursed magnifying glass`, !isFree && get$2("_voidFreeFights") < 5 && get$2("cursedMagnifyingGlassCount") < 13), ifHave("offhand", $item`carnivorous potted plant`, !isFree), ifHave("offhand", $item`June cleaver`, !outfit.haveEquipped($item`June cleaver`) && outfit.canEquip($item`June cleaver`)));
   outfit.equip(offhand);
   var back = mergeSpecs(ifHave("back", $item`protonic accelerator pack`, get$2("questPAGhost") === "unstarted" && get$2("nextParanormalActivity") <= require$$0.totalTurnsPlayed() && sober()), ifHave("back", $item`Buddy Bjorn`));
   outfit.equip(back);
