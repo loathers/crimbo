@@ -23,7 +23,6 @@ import {
   $slot,
   CrownOfThrones,
   Delayed,
-  SkeletonOfCrimboPast,
   get,
   getRemainingStomach,
   have,
