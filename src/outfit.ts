@@ -76,16 +76,6 @@ const chooseFamiliar = (options: MenuOptions = {}): Familiar => {
   ) {
     if (args.shrub && get("shrubGifts") === "gifts")
       return $familiar`Crimbo Shrub`;
-    if (SkeletonOfCrimboPast.have() && get("_knuckleboneDrops") < 100)
-      return $familiar`Skeleton of Crimbo Past`;
-    if (
-      have($familiar`Left-Hand Man`) &&
-      have($item`bone-polishing rag`) &&
-      have($item`Drunkula's wineglass`) &&
-      !sober()
-    )
-      return $familiar`Left-Hand Man`;
-
     const adventuresFamiliar = adventuresFamiliars(options.allowEquipment).find(
       have,
     );
@@ -138,26 +128,13 @@ export function taskOutfit(
   });
   outfit.equip(familiar);
 
-  if (
-    outfit.familiar === $familiar`Left-Hand Man` &&
-    !sober() &&
-    isCrimboZone(location)
-  ) {
-    outfit.equip({ famequip: $item`bone-polishing rag` });
-  } else {
-    const famEquipByPreference = [
-      equipmentFamiliars.get(familiar),
-      $item`tiny stillsuit`,
-      $item`amulet coin`,
-    ].filter((item) => item !== undefined);
-    outfit.equip(famEquipByPreference, $slot`familiar`);
-  }
+  const famEquipByPreference = [
+    equipmentFamiliars.get(familiar),
+    $item`tiny stillsuit`,
+    $item`amulet coin`,
+  ].filter((item) => item !== undefined);
+  outfit.equip(famEquipByPreference, $slot`familiar`);
   const weapon = mergeSpecs(
-    ifHave(
-      "weapon",
-      $item`undertakers' forceps`,
-      isCrimboZone(location) && myInebriety() <= inebrietyLimit(),
-    ),
     ifHave("weapon", $item`June cleaver`),
     ifHave("weapon", $item`Fourth of May Cosplay Saber`),
   );
@@ -169,7 +146,6 @@ export function taskOutfit(
       $item`Drunkula's wineglass`,
       myInebriety() > inebrietyLimit(),
     ),
-    ifHave("offhand", $item`bone-polishing rag`, isCrimboZone(location)),
     ifHave(
       "offhand",
       $item`cursed magnifying glass`,
