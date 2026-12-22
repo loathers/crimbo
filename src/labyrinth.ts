@@ -64,7 +64,7 @@ function pageVar<T>(page: string, name: string): T | null {
 function fetchUpdates(since: number): void {
   for (let more = true; more;) {
     const updates = JSON.parse(
-      visitUrl(`crimbo26.php?action=updates&since=${since}`, false),
+      visitUrl(`crimbo26.php?action=updates&since=${since}&mine=1`, false),
     ) as Updates;
     for (const row of updates.rooms) rows.set(row[0], row);
     Object.assign(protos, updates.protos);
