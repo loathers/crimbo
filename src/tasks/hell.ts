@@ -37,7 +37,6 @@ import {
 } from "kolmafia";
 import {
   $effect,
-  $familiar,
   $familiars,
   $item,
   $items,
@@ -367,13 +366,9 @@ function poiActivity(kind: string, ownOutfit?: () => OutfitSpec): HellActivity {
 const MEAT = poiActivity("meat");
 
 const VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick, dwarvish war mattock`;
-const UNTESTED_PICKAXES = $items`cyber-mattock, high-energy mining laser, high-temperature mining drill, battery-powered drill`;
-const HAND = $familiar`Disembodied Hand`;
 const VEIN = poiActivity("vein", () => ({
-  ...(have(HAND) ? { familiar: HAND } : {}),
   bonuses: new Map([
-    ...VEIN_PICKAXES.map((pickaxe) => [pickaxe, 200] as const),
-    ...UNTESTED_PICKAXES.map((pickaxe) => [pickaxe, 100] as const),
+    ...VEIN_PICKAXES.map((pickaxe) => [pickaxe, 1000] as const),
   ]),
 }));
 
