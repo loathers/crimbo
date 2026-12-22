@@ -1,4 +1,5 @@
 import { CrimboStrategy, CrimboTask } from "../engine";
+import { sober } from "../lib";
 import Macro from "../macro";
 import { taskOutfit } from "../outfit";
 import { wanderer } from "../wanderer";
@@ -12,6 +13,7 @@ import {
 } from "kolmafia";
 import {
   $class,
+  $familiar,
   $item,
   $items,
   $location,
@@ -139,7 +141,7 @@ export const GLOBAL_QUEST: Quest<CrimboTask> = {
         ),
       do: () => wanderer().getTarget("wanderer").location,
       choices: () => wanderer().getChoices("wanderer"),
-      sobriety: "either",
+      sobriety: "sober",
       combat: new CrimboStrategy(() => Macro.standardCombat()),
     },
     {
@@ -150,11 +152,17 @@ export const GLOBAL_QUEST: Quest<CrimboTask> = {
       outfit: () =>
         taskOutfit(
           { wandererType: "wanderer", isFree: true },
-          { offhand: $item`Kramco Sausage-o-Matic™` },
+          sober()
+            ? { offhand: $item`Kramco Sausage-o-Matic™` }
+            : {
+                offhand: $item`Drunkula's wineglass`,
+                familiar: $familiar`Left-Hand Man`,
+                famequip: $item`Kramco Sausage-o-Matic™`,
+              },
         ),
       do: () => wanderer().getTarget("wanderer").location,
       choices: () => wanderer().getChoices("wanderer"),
-      sobriety: "either",
+      sobriety: () => (have($familiar`Left-Hand Man`) ? "either" : "sober"),
       combat: new CrimboStrategy(() => Macro.standardCombat()),
     },
   ],

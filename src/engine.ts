@@ -3,9 +3,11 @@ import { equippedAmount, haveEquipped, setAutoAttack } from "kolmafia";
 import {
   $item,
   CrystalBall,
+  Delayed,
   JuneCleaver,
   PropertiesManager,
   get,
+  undelay,
 } from "libram";
 
 import { bestJuneCleaverOption, shouldSkip } from "./juneCleaver";
@@ -14,7 +16,7 @@ import Macro from "./macro";
 import * as OrbManager from "./orbmanager";
 
 export type CrimboTask = Task & {
-  sobriety: "sober" | "drunk" | "either";
+  sobriety: Delayed<"sober" | "drunk" | "either">;
 };
 
 export type CrimboQuest = Quest<CrimboTask>;
@@ -40,12 +42,13 @@ export class CrimboEngine extends Engine<never, CrimboTask> {
   }
 
   available(task: CrimboTask): boolean {
-    const sobriety =
-      task.sobriety === "either" ||
-      (sober() && task.sobriety === "sober") ||
-      (!sober() && task.sobriety === "drunk");
+    const sobriety = undelay(task.sobriety);
+    const sobrietyMatches =
+      sobriety === "either" ||
+      (sober() && sobriety === "sober") ||
+      (!sober() && sobriety === "drunk");
 
-    return sobriety && super.available(task);
+    return sobrietyMatches && super.available(task);
   }
 
   static defaultSettings = {

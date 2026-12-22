@@ -2437,7 +2437,7 @@ __metadata:
     eslint: "npm:^10.17.0"
     eslint-config-prettier: "npm:^10.2.0"
     eslint-plugin-libram: "npm:^0.6.0"
-    garbo-lib: "npm:^1.0.3"
+    garbo-lib: "npm:^1.0.4"
     grimoire-kolmafia: "npm:^0.3.36"
     jiti: "npm:^2.7.0"
     kolmafia: "npm:^5.29531.0"
@@ -2878,13 +2878,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"garbo-lib@npm:^1.0.3":
-  version: 1.0.3
-  resolution: "garbo-lib@npm:1.0.3"
+"garbo-lib@npm:^1.0.4":
+  version: 1.0.4
+  resolution: "garbo-lib@npm:1.0.4"
   peerDependencies:
-    kolmafia: ^5.28389.0
-    libram: ^0.11.9
-  checksum: 10c0/09b7662d701b2a51532433b0d6eecea88f77033a86c183ebb1c0821fc29cdda7801d5de34b8368bd1e21d0236b0e42431136d7f1a2d487efa59856a47f3c0404
+    kolmafia: ^5.29250.0
+    libram: ^0.11.42
+  checksum: 10c0/15a3c8cfdff77fd187e7156b51ddeb359aaaa65eab5acea28235c9c31ccf3462fefb63c7c6af547ce7e6f360adf9aa841e932bf3d6db08be861a132ddfaddccb
   languageName: node
   linkType: hard
 

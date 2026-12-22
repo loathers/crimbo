@@ -14,6 +14,7 @@ export function wanderer(): WandererManager {
     // TODO: value NC and Res
     effectValue: () => 0,
     prioritizeCappingGuzzlr: false,
+    underwaterAllowed: false,
     freeFightExtraValue: () => 0,
     digitzesRemaining: digitizedMonstersRemaining,
     plentifulMonsters: [
