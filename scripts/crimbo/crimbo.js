@@ -10726,7 +10726,7 @@ function pageVar(page, name) {
 }
 function fetchUpdates(since) {
   for (var more = true; more;) {
-    var updates = JSON.parse(kolmafia.visitUrl(`crimbo26.php?action=updates&since=${since}`, false));
+    var updates = JSON.parse(kolmafia.visitUrl(`crimbo26.php?action=updates&since=${since}&mine=1`, false));
     var _iterator = _createForOfIteratorHelper(updates.rooms),
       _step;
     try {
