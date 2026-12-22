@@ -11183,12 +11183,8 @@ function poiActivity(kind, ownOutfit) {
 }
 var MEAT = poiActivity("meat");
 var VEIN_PICKAXES = $items`7-Foot Dwarven mattock, Mer-kin digpick, dwarvish war mattock`;
-var UNTESTED_PICKAXES = $items`cyber-mattock, high-energy mining laser, high-temperature mining drill, battery-powered drill`;
-var HAND = $familiar`Disembodied Hand`;
-var VEIN = poiActivity("vein", () => _objectSpread2(_objectSpread2({}, have$a(HAND) ? {
-  familiar: HAND
-} : {}), {}, {
-  bonuses: new Map([].concat(_toConsumableArray(VEIN_PICKAXES.map(pickaxe => [pickaxe, 200])), _toConsumableArray(UNTESTED_PICKAXES.map(pickaxe => [pickaxe, 100]))))
+var VEIN = poiActivity("vein", () => ({
+  bonuses: new Map(_toConsumableArray(VEIN_PICKAXES.map(pickaxe => [pickaxe, 1000])))
 }));
 var ACTIVITIES = {
   adventure: ADVENTURE,
