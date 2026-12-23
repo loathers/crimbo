@@ -31,6 +31,15 @@ const defaultOptionalEffects: OptionalEffect[] = [
     skill: $skill`Astral Shell`,
   },
   {
+    effect: $effect`Scarysauce`,
+    skill: $skill`Scarysauce`,
+  },
+  {
+    effect: $effect`Scariersauce`,
+    skill: $skill`Scarysauce`,
+    condition: () => have($item`velour viscometer`),
+  },
+  {
     effect: $effect`Only Dogs Love a Drunken Sailor`,
     skill: $skill`Only Dogs Love a Drunken Sailor`,
   },
