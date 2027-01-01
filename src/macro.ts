@@ -233,35 +233,4 @@ export default class Macro extends StrictMacro {
     if (thing instanceof Item) return this.item(thing);
     else return this.skill(thing);
   }
-
-  // Every round in an elemental labyrinth room costs HP whatever the monster does, so there the crimbo macros spend no round on setup.
-  crimboKillWith(thing: Item | Skill, elemental: boolean): this {
-    return this.externalIf(!elemental, Macro.pickpocket()).itemOrSkill(thing);
-  }
-
-  static crimboKillWith(thing: Item | Skill, elemental: boolean): Macro {
-    return new Macro().crimboKillWith(thing, elemental);
-  }
-
-  crimboRunWith(thing: Item | Skill, elemental: boolean): this {
-    return this.externalIf(!elemental, Macro.pickpocket()).itemOrSkill(thing);
-  }
-
-  static crimboRunWith(thing: Item | Skill, elemental: boolean): Macro {
-    return new Macro().crimboRunWith(thing, elemental);
-  }
-
-  crimboCombat(elemental: boolean): Macro {
-    return this.externalIf(!elemental, Macro.pickpocket())
-      .trySkill($skill`Darts: Aim for the Bullseye`)
-      .externalIf(
-        elemental,
-        Macro.gooKill().hardKill().attack().repeat(),
-        Macro.hardCombat(),
-      );
-  }
-
-  static crimboCombat(elemental: boolean): Macro {
-    return new Macro().crimboCombat(elemental);
-  }
 }
