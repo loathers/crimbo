@@ -77,33 +77,7 @@ export const args = Args.create(
     }),
     location: Args.location({
       help: "The location to adventure in.",
-      default: $location`Endless Hell Labyrinth`,
-    }),
-    mode: Args.string({
-      help: "What to do in the Endless Hell Labyrinth.",
-      options: [
-        ["adventure", "Adventure in the zone given by poi."],
-        ["factoids", "Collect factoids for monsters."],
-        ["towers", "Fight in guard towers."],
-        ["piles", "Collect gem piles."],
-        ["meat", "Collect meat mounds."],
-        ["vein", "Mine gem veins."],
-      ],
-      default: "adventure",
-    }),
-    poi: Args.string({
-      help: "The three letters POI.",
-    }),
-    element: Args.string({
-      help: "Only visit rooms of this element.",
-      options: [
-        ["physical"],
-        ["hot"],
-        ["cold"],
-        ["stench"],
-        ["spooky"],
-        ["sleaze"],
-      ],
+      default: $location.none,
     }),
     shrub: Args.boolean({
       help: "Whether to use the Crimbo Shrub when farming Crimbo zones.",
